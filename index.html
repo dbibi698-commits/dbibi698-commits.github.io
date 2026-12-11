@@ -10,7 +10,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0b0b14;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--txt:#f4f4f8;--mut:#a7a7bb;--acc:#ff3d68;--acc2:#ffb03d;--ok:#2ee6a8}
 html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:86px;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:118px;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:
  radial-gradient(600px 400px at 15% -5%,rgba(255,61,104,.28),transparent 60%),
  radial-gradient(700px 500px at 90% 10%,rgba(80,60,255,.25),transparent 60%),
@@ -44,10 +44,29 @@ section.row{margin:22px 0 6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .view{display:none}.view.on{display:block;animation:fade .25s}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-nav.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:space-around;padding:10px 6px;border-radius:24px;background:rgba(20,20,34,.78);border:1px solid var(--line);backdrop-filter:blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
-nav.bottom button{background:none;border:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;padding:6px 14px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px}
-nav.bottom button .ic{font-size:20px;line-height:1}
-nav.bottom button.on{color:#fff;background:var(--glass2)}
+/* transparent liquid-glass menu bar */
+nav.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:space-around;padding:8px 6px;border-radius:28px;
+ background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1));
+ border:1px solid rgba(255,255,255,.22);
+ backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+ box-shadow:0 16px 48px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08);
+ animation:navFloat 5s ease-in-out infinite}
+@keyframes navFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+nav.bottom::before{content:"";position:absolute;inset:0;border-radius:28px;pointer-events:none;
+ background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 48%,transparent 62%);
+ background-size:220% 100%;animation:navShine 6s ease-in-out infinite}
+@keyframes navShine{0%{background-position:120% 0}55%,100%{background-position:-120% 0}}
+nav.bottom button{position:relative;background:none;border:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;padding:7px 16px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .3s,transform .15s}
+nav.bottom button .ic{font-size:20px;line-height:1;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+nav.bottom button:active{transform:scale(.9)}
+nav.bottom button::after{content:"";position:absolute;inset:0;border-radius:20px;opacity:0;transform:scale(.7);
+ background:linear-gradient(135deg,rgba(255,61,104,.55),rgba(255,176,61,.5));
+ box-shadow:0 6px 24px rgba(255,61,104,.5),inset 0 1px 0 rgba(255,255,255,.45);
+ transition:opacity .35s,transform .35s cubic-bezier(.34,1.4,.64,1);z-index:-1}
+nav.bottom button.on{color:#fff}
+nav.bottom button.on::after{opacity:1;transform:scale(1)}
+nav.bottom button.on .ic{transform:translateY(-2px) scale(1.18)}
+@media (prefers-reduced-motion:reduce){nav.bottom,nav.bottom::before{animation:none}}
 /* detail */
 #detail{position:fixed;inset:0;z-index:80;background:rgba(5,5,12,.9);backdrop-filter:blur(10px);overflow-y:auto;display:none}
 #detail.on{display:block;animation:fade .25s}
@@ -110,7 +129,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:26px 16px 8px;l
   <div class="view" id="view-about">
     <div class="about">
       <h2>About Murshid Movies</h2>
-      <p>Murshid Movies (murshidsk.me) lets you search, watch and download <b>free movies only</b> — public-domain and Creative Commons films hosted by the <b>Internet Archive</b> (archive.org).</p>
+      <p>Murshid Movies (murshidsk.me) lets you search, watch and download <b>free movies only</b> — public-domain and Creative Commons films hosted by the <b>Internet Archive</b> (archive.org), plus the site owner's own uploaded movies in the <b>⭐ My Movies</b> row.</p>
       <div class="box">
         <b>✅ What you will find here</b><br>
         Old Hollywood classics, classic Bollywood (Hindi) films, Tollywood (Telugu) classics, action, comedy and horror — all legally free to download. Every quality option shows its real file size in MB and the movie language before you tap Download.
@@ -146,14 +165,32 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:26px 16px 8px;l
 <script>
 const API = "https://archive.org/advancedsearch.php";
 const CATS = [
-  ["🎥 Hollywood Classics", "collection:(feature_films) AND language:(English) AND year:[1930 TO 1969]"],
-  ["🇮🇳 Bollywood (Hindi)", "collection:(feature_films) AND language:(Hindi)"],
-  ["🌴 Tollywood (Telugu)", "collection:(feature_films) AND (language:(Telugu) OR language:(tel) OR subject:(Telugu))"],
-  ["🏛️ Golden Classics", "collection:(feature_films) AND year:[1920 TO 1949]"],
-  ["💥 Action", "collection:(feature_films) AND subject:(Action)"],
-  ["😂 Comedy", "collection:(feature_films) AND subject:(Comedy)"],
-  ["👻 Horror", "collection:(feature_films) AND subject:(Horror)"]
+  ["🎥 Hollywood Classics", "collection:(feature_films) AND language:(English) AND year:[1930 TO 1969]", "Hollywood"],
+  ["🇮🇳 Bollywood (Hindi)", "collection:(feature_films) AND language:(Hindi)", "Bollywood"],
+  ["🌴 Tollywood (Telugu)", "collection:(feature_films) AND (language:(Telugu) OR language:(tel) OR subject:(Telugu))", "Tollywood"],
+  ["🏛️ Golden Classics", "collection:(feature_films) AND year:[1920 TO 1949]", "Classics"],
+  ["💥 Action", "collection:(feature_films) AND subject:(Action)", "Action"],
+  ["😂 Comedy", "collection:(feature_films) AND subject:(Comedy)", "Comedy"],
+  ["👻 Horror", "collection:(feature_films) AND subject:(Horror)", "Horror"]
 ];
+let UPLOADED = [];
+async function loadUploaded() {
+  try {
+    const r = await fetch("movies.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) UPLOADED = (await r.json()).movies || [];
+  } catch (e) { UPLOADED = []; }
+}
+function uploadedCardHTML(m) {
+  const thumb = m.thumbnail_url ||
+    "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="100%" height="100%" fill="#1d1d33"/><text x="50%" y="52%" font-size="90" text-anchor="middle">🎬</text></svg>');
+  return `<div class="card" data-uploaded="${esc(m.slug)}">
+    <img loading="lazy" src="${esc(thumb)}" alt="" onerror="this.style.opacity=.25">
+    <div class="info">
+      <div class="t">${esc(m.title)}</div>
+      <div class="m">${m.year ? esc(m.year) + " · " : ""}🌐 ${esc(m.language || "—")}</div>
+      <span class="badge">⭐ MY MOVIE ⬇</span>
+    </div></div>`;
+}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const langOf = v => Array.isArray(v) ? v.join(", ") : (v || "—");
 const poster = id => "https://archive.org/services/img/" + encodeURIComponent(id);
@@ -183,18 +220,26 @@ function cardHTML(doc) {
 
 async function loadHome() {
   const home = document.getElementById("view-home");
-  home.innerHTML = CATS.map((c, i) =>
+  const mine = UPLOADED.length
+    ? `<section class="row"><h2>⭐ My Movies <small>${UPLOADED.length} uploaded</small></h2>
+       <div class="cards">${UPLOADED.map(uploadedCardHTML).join("")}</div></section>`
+    : "";
+  home.innerHTML = mine + CATS.map((c, i) =>
     `<section class="row"><h2>${c[0]} <small id="cnt${i}"></small></h2>
      <div class="cards" id="row${i}"><div class="loading"><div class="spin"></div>Loading…</div></div></section>`).join("");
   CATS.forEach(async (c, i) => {
     const el = document.getElementById("row" + i);
+    const up = UPLOADED.filter(m => m.category === c[2]);
+    const upHTML = up.map(uploadedCardHTML).join("");
     try {
       const res = await searchArchive(c[1], 24);
-      document.getElementById("cnt" + i).textContent = res.numFound.toLocaleString() + " movies";
-      el.innerHTML = res.docs.length ? res.docs.map(cardHTML).join("")
-        : `<div class="empty">Ekhane ekhon kono free movie nei.</div>`;
+      document.getElementById("cnt" + i).textContent =
+        (res.numFound + up.length).toLocaleString() + " movies";
+      el.innerHTML = (upHTML + res.docs.map(cardHTML).join("")) ||
+        `<div class="empty">Ekhane ekhon kono free movie nei.</div>`;
     } catch (e) {
-      el.innerHTML = `<div class="empty">Load holo na — internet check kore abar try koro.</div>`;
+      el.innerHTML = upHTML ||
+        `<div class="empty">Load holo na — internet check kore abar try koro.</div>`;
     }
   });
 }
@@ -219,23 +264,32 @@ document.getElementById("searchForm").addEventListener("submit", async e => {
   document.getElementById("searchCount").textContent = "“" + q + "”";
   empty.style.display = "none";
   grid.innerHTML = `<div class="loading" style="grid-column:1/-1"><div class="spin"></div>Searching…</div>`;
+  const upMatches = UPLOADED.filter(m =>
+    (m.title || "").toLowerCase().includes(q.toLowerCase()));
+  const upHTML = upMatches.map(uploadedCardHTML).join("");
   try {
     const safe = q.replace(/["()]/g, " ").trim();
     const res = await searchArchive(
       `collection:(feature_films) AND (title:(${safe}) OR ${safe})`, 48);
-    if (!res.docs.length) {
+    if (!res.docs.length && !upMatches.length) {
       grid.innerHTML = "";
       empty.style.display = "block";
       empty.textContent = "“" + q + "” name-e kono free movie pawa gelo na. Onno name try koro — mone rekho, ekhane shudhu legally free (public-domain / CC) movie-i ache.";
     } else {
       document.getElementById("searchCount").textContent =
-        "“" + q + "” · " + res.numFound.toLocaleString() + " found";
-      grid.innerHTML = res.docs.map(cardHTML).join("");
+        "“" + q + "” · " + (res.numFound + upMatches.length).toLocaleString() + " found";
+      grid.innerHTML = upHTML + res.docs.map(cardHTML).join("");
     }
   } catch (err) {
-    grid.innerHTML = "";
-    empty.style.display = "block";
-    empty.textContent = "Search holo na — internet check kore abar try koro.";
+    if (upMatches.length) {
+      document.getElementById("searchCount").textContent =
+        "“" + q + "” · " + upMatches.length + " found";
+      grid.innerHTML = upHTML;
+    } else {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      empty.textContent = "Search holo na — internet check kore abar try koro.";
+    }
   }
 });
 
@@ -247,8 +301,42 @@ document.getElementById("backBtn").addEventListener("click", () => {
 });
 document.addEventListener("click", e => {
   const card = e.target.closest(".card");
-  if (card) openDetail(card.dataset.id);
+  if (!card) return;
+  if (card.dataset.uploaded) openUploadedDetail(card.dataset.uploaded);
+  else if (card.dataset.id) openDetail(card.dataset.id);
 });
+
+function openUploadedDetail(slug) {
+  const m = UPLOADED.find(x => x.slug === slug);
+  if (!m) return;
+  detail.classList.add("on");
+  detail.scrollTop = 0;
+  const thumb = m.thumbnail_url || "";
+  document.getElementById("detailBody").innerHTML = `<div class="dhead">
+      ${thumb ? `<img src="${esc(thumb)}" alt="" onerror="this.style.opacity=.25">` : ""}
+      <div style="flex:1;min-width:220px">
+        <h1>${esc(m.title)}</h1>
+        <div class="dmeta">
+          ${m.year ? "📅 <b>" + esc(m.year) + "</b><br>" : ""}
+          🌐 Language: <b>${esc(m.language || "—")}</b><br>
+          🎞️ Category: <b>${esc(m.category || "Other")}</b><br>
+          <span class="badge">⭐ MY MOVIE · FREE ⬇</span>
+        </div>
+      </div></div>
+    ${m.description ? `<div class="desc">${esc(m.description)}</div>` : ""}
+    <video controls preload="metadata" ${thumb ? `poster="${esc(thumb)}"` : ""} src="${esc(m.video_url)}"></video>
+    <p class="qsub" style="margin-top:8px">▶ Play chaple ekhanei cholbe.</p>
+    <h3 class="q">⬇ Download</h3>
+    <p class="qsub">File size niche deowa ache · Language: <b>${esc(m.language || "—")}</b></p>
+    <div class="file">
+      <div class="fi">
+        <div class="fq">Full movie</div>
+        <div class="fm">${esc(m.category || "Other")}${m.uploaded ? " · Uploaded " + esc(m.uploaded) : ""}</div>
+      </div>
+      <div class="sz">${m.size_mb != null ? esc(m.size_mb) + " MB" : "size —"}</div>
+      <a class="dl" href="${esc(m.video_url)}" download data-dl="up-${esc(m.slug)}" data-title="${esc(m.title)}" data-q="Full movie" data-size="${m.size_mb != null ? esc(m.size_mb) + " MB" : ""}" data-thumb="${esc(thumb)}">⬇ Download</a>
+    </div>`;
+}
 
 function fmtMB(bytes) {
   const n = Number(bytes);
@@ -338,7 +426,8 @@ document.addEventListener("click", e => {
   try {
     const list = JSON.parse(localStorage.getItem("mm_downloads") || "[]");
     list.unshift({ id: a.dataset.dl, title: a.dataset.title, q: a.dataset.q,
-                   size: a.dataset.size, when: new Date().toISOString() });
+                   size: a.dataset.size, thumb: a.dataset.thumb || "",
+                   when: new Date().toISOString() });
     localStorage.setItem("mm_downloads", JSON.stringify(list.slice(0, 50)));
   } catch (err) {}
 });
@@ -351,13 +440,13 @@ function renderDownloads() {
     return;
   }
   el.innerHTML = list.map(x => `<div class="dlitem">
-    <img src="${poster(x.id)}" alt="" onerror="this.style.opacity=.25">
+    <img src="${esc(x.thumb || poster(x.id))}" alt="" onerror="this.style.opacity=.25">
     <div><div class="t">${esc(x.title)}</div>
     <div class="m">${esc(x.q)} · ${esc(x.size)} · ${new Date(x.when).toLocaleDateString()}</div></div>
   </div>`).join("");
 }
 
-loadHome();
+loadUploaded().then(loadHome);
 </script>
 </body>
 </html>

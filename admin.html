@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Admin Panel — Murshid Movies | murshidsk.me</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0b14">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0b14;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--txt:#f4f4f8;--mut:#a7a7bb;--acc:#ff3d68;--acc2:#ffb03d;--ok:#2ee6a8;--bad:#ff5d5d}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:110px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(600px 400px at 15% -5%,rgba(255,61,104,.28),transparent 60%),
+ radial-gradient(700px 500px at 90% 10%,rgba(80,60,255,.25),transparent 60%),
+ radial-gradient(500px 500px at 50% 110%,rgba(255,176,61,.16),transparent 60%),var(--bg)}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);background:rgba(255,255,255,.05);border-bottom:1px solid var(--line);padding:14px 16px;box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.logo{font-size:23px;font-weight:900}
+.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--mut);font-size:12.5px;margin-top:2px}
+main{max-width:760px;margin:0 auto;padding:18px 16px 30px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(16px);margin-bottom:18px;box-shadow:0 10px 36px rgba(0,0,0,.35)}
+.card h2{font-size:18px;margin-bottom:6px}
+.sub{color:var(--mut);font-size:13px;line-height:1.6;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px;color:#e6e6f2}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:13px 15px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:16px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+select option{background:#17172a;color:#fff}
+textarea{min-height:84px;resize:vertical;font-family:inherit}
+input[type=file]{width:100%;padding:12px;border-radius:15px;border:1px dashed var(--line);background:rgba(255,255,255,.04);color:var(--mut);font-size:14px}
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:900;font-size:16px;cursor:pointer;margin-top:18px;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--glass2);border:1px solid var(--line);color:#fff;font-size:14px;padding:12px}
+.msg{border-radius:15px;padding:13px 15px;font-size:14px;line-height:1.6;margin-top:14px;display:none;word-break:break-word}
+.msg.ok{display:block;background:rgba(46,230,168,.13);border:1px solid rgba(46,230,168,.45);color:#d2fff0}
+.msg.bad{display:block;background:rgba(255,93,93,.12);border:1px solid rgba(255,93,93,.45);color:#ffd9d9}
+.msg.info{display:block;background:rgba(255,176,61,.12);border:1px solid rgba(255,176,61,.45);color:#ffe9c9}
+.warn{background:rgba(255,176,61,.1);border:1px solid rgba(255,176,61,.4);border-radius:15px;padding:13px 15px;font-size:13.5px;line-height:1.65;color:#ffe9c9;margin-bottom:16px}
+.progresswrap{display:none;margin-top:16px}
+.progressbar{height:14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--line);overflow:hidden}
+.progressfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .25s}
+.progresstext{font-size:13px;color:var(--mut);margin-top:8px;text-align:center}
+#thumbPreview{width:110px;height:155px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-top:10px;display:none}
+.mov{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:11px 13px;margin-bottom:10px}
+.mov img{width:46px;height:64px;object-fit:cover;border-radius:10px;background:#1a1a2b}
+.mov .t{font-weight:700;font-size:14px}
+.mov .m{color:var(--mut);font-size:12px;margin-top:3px;line-height:1.5}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:18px 8px;line-height:1.7}
+nav.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:space-around;padding:8px 6px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:0 14px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22)}
+nav.bottom a{position:relative;color:var(--mut);font-size:12px;font-weight:700;text-decoration:none;padding:7px 16px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .25s,transform .15s}
+nav.bottom a .ic{font-size:20px;line-height:1}
+nav.bottom a:active{transform:scale(.92)}
+nav.bottom a.on{color:#fff;background:linear-gradient(135deg,rgba(255,61,104,.5),rgba(255,176,61,.45));box-shadow:0 4px 20px rgba(255,61,104,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:10px 16px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎬 Murshid <span>Admin Panel</span></div>
+  <div class="tag">Movie upload panel · murshidsk.me · owner only</div>
+</header>
+
+<main>
+  <div class="warn">⚠️ <b>Shudhu nijer / legal movie upload koro.</b> Copyrighted Hollywood / Bollywood / Tollywood movie upload kora jabe na — account ban hote pare. Ei panel shudhu site owner-er jonno.</div>
+
+  <div class="card" id="loginCard">
+    <h2>🔐 Owner login</h2>
+    <p class="sub">Tomar GitHub token ekhane paste koro. Token shudhu ei browser-e save thakbe (localStorage) — site-er code-e thakbe na, karo kache jabe na. Token diye check hobe tumi <b>dbibi698-commits</b> kina; onno account hole upload hobe na.</p>
+    <label for="tokenInput">GitHub token</label>
+    <input type="password" id="tokenInput" placeholder="ghp_… / github_pat_…" autocomplete="off">
+    <button class="btn" id="loginBtn">Login check koro</button>
+    <button class="btn ghost" id="logoutBtn" style="display:none">Token muche dao (logout)</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div class="card" id="uploadCard" style="opacity:.45;pointer-events:none">
+    <h2>⬆️ Movie upload</h2>
+    <p class="sub">Video file bechhe nao, details dao, Upload chap dao. Chhoto file (25 MB porjonto) site-ei thakbe; boro file (25 MB – 2 GB) GitHub Release-e jabe. 2 GB-r beshi hole upload hobe na.</p>
+
+    <label for="videoFile">🎥 Video file *</label>
+    <input type="file" id="videoFile" accept="video/*">
+    <div class="sub" id="fileInfo" style="margin-top:8px"></div>
+
+    <label for="titleInput">Movie name *</label>
+    <input type="text" id="titleInput" placeholder="e.g. Amar Nijer Short Film">
+
+    <label for="langInput">Language *</label>
+    <input type="text" id="langInput" placeholder="e.g. Bengali / Hindi / English">
+
+    <label for="catSelect">Category</label>
+    <select id="catSelect">
+      <option>Hollywood</option>
+      <option>Bollywood</option>
+      <option>Tollywood</option>
+      <option>Classics</option>
+      <option>Action</option>
+      <option>Comedy</option>
+      <option>Horror</option>
+      <option selected>Other</option>
+    </select>
+
+    <label for="yearInput">Year</label>
+    <input type="number" id="yearInput" placeholder="2026" min="1900" max="2100">
+
+    <label for="descInput">Description</label>
+    <textarea id="descInput" placeholder="Movie niye 2-3 line likho…"></textarea>
+
+    <label for="thumbFile">🖼️ Thumbnail photo (optional)</label>
+    <input type="file" id="thumbFile" accept="image/*">
+    <img id="thumbPreview" alt="">
+    <p class="sub" style="margin-top:8px">Thumbnail na dile video thekei auto photo baniye newa hobe.</p>
+
+    <button class="btn" id="uploadBtn">⬆️ Upload koro</button>
+
+    <div class="progresswrap" id="progressWrap">
+      <div class="progressbar"><div class="progressfill" id="progressFill"></div></div>
+      <div class="progresstext" id="progressText">Upload hocche…</div>
+    </div>
+    <div class="msg" id="uploadMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🎞️ Uploaded movies</h2>
+    <p class="sub">Ekhane ja upload korecho, segulo murshidsk.me-te "My Movies" row-te ar search-e dekhabe.</p>
+    <div id="movieList"><div class="empty">Loading…</div></div>
+    <button class="btn ghost" id="refreshBtn">🔄 List refresh koro</button>
+  </div>
+
+  <footer>Murshid Movies Admin · murshidsk.me<br>Shudhu nijer / legal movie upload koro.</footer>
+</main>
+
+<nav class="bottom">
+  <a href="/"><span class="ic">🏠</span>Site</a>
+  <a href="/admin.html" class="on"><span class="ic">⬆️</span>Upload</a>
+</nav>
+
+<script>
+const OWNER = "dbibi698-commits";
+const REPO = "dbibi698-commits.github.io";
+const API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+const RAW = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
+const SMALL_LIMIT = 25 * 1024 * 1024;
+const MAX_LIMIT = 2 * 1024 * 1024 * 1024;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token = localStorage.getItem("mm_admin_token") || "";
+let verified = false;
+
+function showMsg(el, kind, text) {
+  el.className = "msg " + kind;
+  el.textContent = text;
+}
+function fmtMB(bytes) {
+  if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + " GB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
+function slugify(title) {
+  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "movie";
+  return base + "-" + Date.now().toString(36);
+}
+function fileFormat(name) {
+  const m = /\.([a-z0-9]{2,5})$/i.exec(name || "");
+  return m ? m[1].toLowerCase() : "mp4";
+}
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+function b64ToText(b64) {
+  const bin = atob(String(b64).replace(/\s/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/* XHR with upload progress; resolves {status, json} */
+function xhr(method, url, body, headers, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open(method, url);
+    Object.entries(headers || {}).forEach(([k, v]) => x.setRequestHeader(k, v));
+    if (onProgress && x.upload) {
+      x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    }
+    x.onload = () => {
+      let json = null;
+      try { json = JSON.parse(x.responseText); } catch (e) {}
+      resolve({ status: x.status, json, text: x.responseText });
+    };
+    x.onerror = () => reject(new Error("Network error — internet check koro."));
+    x.send(body);
+  });
+}
+const authHeaders = () => ({
+  "Authorization": "Bearer " + token,
+  "Accept": "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28"
+});
+
+/* ---------- login ---------- */
+async function verifyToken() {
+  const msg = $("loginMsg");
+  if (!token) { showMsg(msg, "info", "Age GitHub token paste kore Login chap dao."); return; }
+  showMsg(msg, "info", "Check hocche…");
+  try {
+    const r = await xhr("GET", "https://api.github.com/user", null, authHeaders());
+    if (r.status === 200 && r.json && r.json.login === OWNER) {
+      verified = true;
+      localStorage.setItem("mm_admin_token", token);
+      $("uploadCard").style.opacity = "1";
+      $("uploadCard").style.pointerEvents = "auto";
+      $("logoutBtn").style.display = "block";
+      showMsg(msg, "ok", "✅ Login thik ache — " + OWNER + ". Ekhon movie upload korte parba.");
+    } else if (r.status === 200 && r.json) {
+      verified = false;
+      showMsg(msg, "bad", "❌ Ei token " + r.json.login + " account-er. Shudhu " + OWNER + " upload korte parbe.");
+    } else {
+      verified = false;
+      showMsg(msg, "bad", "❌ Token kaj korlo na (GitHub " + r.status + "). Token thik ache kina check koro — token-e repo access (contents + releases) thakte hobe.");
+    }
+  } catch (e) {
+    showMsg(msg, "bad", "❌ " + e.message);
+  }
+}
+$("loginBtn").addEventListener("click", () => {
+  token = $("tokenInput").value.trim() || token;
+  verifyToken();
+});
+$("logoutBtn").addEventListener("click", () => {
+  token = ""; verified = false;
+  localStorage.removeItem("mm_admin_token");
+  $("tokenInput").value = "";
+  $("uploadCard").style.opacity = ".45";
+  $("uploadCard").style.pointerEvents = "none";
+  $("logoutBtn").style.display = "none";
+  showMsg($("loginMsg"), "info", "Token muche deowa hoyeche.");
+});
+if (token) { $("tokenInput").value = token; verifyToken(); }
+
+/* ---------- file info + thumbnail preview ---------- */
+$("videoFile").addEventListener("change", () => {
+  const f = $("videoFile").files[0];
+  if (!f) { $("fileInfo").textContent = ""; return; }
+  let route = f.size <= SMALL_LIMIT ? "site-e upload hobe (chhoto file)"
+    : f.size <= MAX_LIMIT ? "GitHub Release-e upload hobe (boro file)"
+    : "⚠️ 2 GB-r beshi — upload hobe na";
+  $("fileInfo").textContent = "📁 " + f.name + " · " + fmtMB(f.size) + " · " + route;
+  if (!$("titleInput").value.trim()) {
+    $("titleInput").value = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+  }
+  autoThumbPreview(f);
+});
+$("thumbFile").addEventListener("change", () => {
+  const f = $("thumbFile").files[0];
+  if (f) { $("thumbPreview").src = URL.createObjectURL(f); $("thumbPreview").style.display = "block"; }
+});
+
+function captureFrame(file) {
+  return new Promise(resolve => {
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    const url = URL.createObjectURL(file);
+    let done = false;
+    const finish = blob => { if (!done) { done = true; URL.revokeObjectURL(url); resolve(blob); } };
+    v.onloadedmetadata = () => {
+      try { v.currentTime = Math.min(2, (v.duration || 4) / 4); }
+      catch (e) { finish(null); }
+    };
+    v.onseeked = () => {
+      try {
+        const c = document.createElement("canvas");
+        const scale = Math.min(1, 480 / (v.videoWidth || 480));
+        c.width = Math.max(2, Math.round((v.videoWidth || 480) * scale));
+        c.height = Math.max(2, Math.round((v.videoHeight || 720) * scale));
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob(b => finish(b), "image/jpeg", 0.82);
+      } catch (e) { finish(null); }
+    };
+    v.onerror = () => finish(null);
+    setTimeout(() => finish(null), 15000);
+    v.src = url;
+  });
+}
+async function autoThumbPreview(file) {
+  if ($("thumbFile").files[0]) return;
+  const blob = await captureFrame(file);
+  if (blob) { $("thumbPreview").src = URL.createObjectURL(blob); $("thumbPreview").style.display = "block"; }
+}
+
+/* ---------- GitHub write helpers ---------- */
+async function putRepoFile(path, arrayBuffer, message, onProgress) {
+  const body = JSON.stringify({ message, content: bufToB64(arrayBuffer), branch: "main" });
+  const r = await xhr("PUT", API + "/contents/" + path, body,
+    Object.assign({ "Content-Type": "application/json" }, authHeaders()), onProgress);
+  if (r.status !== 200 && r.status !== 201) {
+    throw new Error("GitHub upload fail (" + r.status + "): " +
+      ((r.json && r.json.message) || "unknown error"));
+  }
+  return RAW + path;
+}
+async function uploadToRelease(slug, title, file, onProgress) {
+  const rel = await xhr("POST", API + "/releases",
+    JSON.stringify({ tag_name: "video-" + slug, name: title, body: "Uploaded from murshidsk.me admin panel." }),
+    Object.assign({ "Content-Type": "application/json" }, authHeaders()));
+  if (rel.status !== 201 || !rel.json || !rel.json.id) {
+    throw new Error("Release banano gelo na (" + rel.status + "): " +
+      ((rel.json && rel.json.message) || "unknown error"));
+  }
+  const assetName = slug + "." + fileFormat(file.name);
+  const up = await xhr("POST",
+    "https://uploads.github.com/repos/" + OWNER + "/" + REPO +
+      "/releases/" + rel.json.id + "/assets?name=" + encodeURIComponent(assetName),
+    file,
+    Object.assign({ "Content-Type": file.type || "video/mp4" }, authHeaders()),
+    onProgress);
+  if (up.status !== 201 || !up.json || !up.json.browser_download_url) {
+    throw new Error("Video upload fail (" + up.status + "): " +
+      ((up.json && up.json.message) || "unknown error"));
+  }
+  return up.json.browser_download_url;
+}
+async function prependToMoviesJson(entry) {
+  let movies = [], sha = null;
+  const get = await xhr("GET", API + "/contents/movies.json?ref=main", null, authHeaders());
+  if (get.status === 200 && get.json && get.json.content) {
+    sha = get.json.sha;
+    try { movies = (JSON.parse(b64ToText(get.json.content)).movies) || []; } catch (e) { movies = []; }
+  } else if (get.status !== 404) {
+    throw new Error("movies.json pora gelo na (" + get.status + ").");
+  }
+  movies.unshift(entry);
+  const payload = { message: "Add movie: " + entry.title,
+    content: bufToB64(new TextEncoder().encode(JSON.stringify({ movies }, null, 2)).buffer),
+    branch: "main" };
+  if (sha) payload.sha = sha;
+  const put = await xhr("PUT", API + "/contents/movies.json", JSON.stringify(payload),
+    Object.assign({ "Content-Type": "application/json" }, authHeaders()));
+  if (put.status !== 200 && put.status !== 201) {
+    throw new Error("movies.json save holo na (" + put.status + "): " +
+      ((put.json && put.json.message) || "unknown error") +
+      " — video upload hoyeche, kintu list-e asheni. Abar try koro.");
+  }
+}
+
+/* ---------- upload ---------- */
+function setProgress(frac, text) {
+  $("progressWrap").style.display = "block";
+  $("progressFill").style.width = Math.round(frac * 100) + "%";
+  $("progressText").textContent = text + " · " + Math.round(frac * 100) + "%";
+}
+$("uploadBtn").addEventListener("click", async () => {
+  const msg = $("uploadMsg");
+  const file = $("videoFile").files[0];
+  const title = $("titleInput").value.trim();
+  const language = $("langInput").value.trim();
+  if (!verified) { showMsg(msg, "bad", "Age owner login check koro."); return; }
+  if (!file) { showMsg(msg, "bad", "Age video file bechhe nao."); return; }
+  if (!title) { showMsg(msg, "bad", "Movie name likho."); return; }
+  if (!language) { showMsg(msg, "bad", "Language likho (e.g. Bengali)."); return; }
+  if (file.size > MAX_LIMIT) {
+    showMsg(msg, "bad", "❌ File " + fmtMB(file.size) + " — 2 GB-r beshi file upload hobe na. Chhoto kore nao.");
+    return;
+  }
+  const btn = $("uploadBtn");
+  btn.disabled = true;
+  msg.className = "msg";
+  const slug = slugify(title);
+  try {
+    /* thumbnail */
+    let thumbUrl = "";
+    let thumbBlob = $("thumbFile").files[0] || null;
+    if (!thumbBlob) { setProgress(0.02, "Auto thumbnail banano hocche"); thumbBlob = await captureFrame(file); }
+    if (thumbBlob) {
+      setProgress(0.05, "Thumbnail upload hocche");
+      thumbUrl = await putRepoFile("thumbs/" + slug + ".jpg",
+        await thumbBlob.arrayBuffer(), "Thumbnail: " + title);
+    }
+    /* video */
+    let videoUrl;
+    if (file.size <= SMALL_LIMIT) {
+      setProgress(0.1, "Video upload hocche (" + fmtMB(file.size) + ")");
+      videoUrl = await putRepoFile("videos/" + slug + "." + fileFormat(file.name),
+        await file.arrayBuffer(), "Movie: " + title,
+        p => setProgress(0.1 + p * 0.8, "Video upload hocche (" + fmtMB(file.size) + ")"));
+    } else {
+      setProgress(0.1, "Boro video upload hocche (" + fmtMB(file.size) + ") — time lagbe, page bondho koro na");
+      videoUrl = await uploadToRelease(slug, title, file,
+        p => setProgress(0.1 + p * 0.8, "Boro video upload hocche (" + fmtMB(file.size) + ")"));
+    }
+    /* metadata */
+    setProgress(0.95, "Movie list-e add hocche");
+    await prependToMoviesJson({
+      slug, title, language,
+      category: $("catSelect").value,
+      year: $("yearInput").value ? Number($("yearInput").value) : null,
+      description: $("descInput").value.trim(),
+      video_url: videoUrl,
+      size_mb: Math.round(file.size / 1048576 * 10) / 10,
+      thumbnail_url: thumbUrl,
+      uploaded: new Date().toISOString().slice(0, 10)
+    });
+    setProgress(1, "Done");
+    showMsg(msg, "ok", "✅ “" + title + "” upload hoye geche! murshidsk.me-te 1 minute-er modhye dekhabe (My Movies row + search).");
+    loadMovieList();
+  } catch (e) {
+    showMsg(msg, "bad", "❌ " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- uploaded list ---------- */
+async function loadMovieList() {
+  const el = $("movieList");
+  try {
+    const r = await fetch("movies.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("no list");
+    const movies = (await r.json()).movies || [];
+    if (!movies.length) {
+      el.innerHTML = `<div class="empty">Ekhono kono movie upload koro ni.<br>Upar theke prothom movie upload koro.</div>`;
+      return;
+    }
+    el.innerHTML = movies.map(m => `<div class="mov">
+      <img src="${esc(m.thumbnail_url || "")}" alt="" onerror="this.style.opacity=.25">
+      <div><div class="t">${esc(m.title)}</div>
+      <div class="m">🌐 ${esc(m.language || "—")} · ${esc(m.category || "Other")}${m.year ? " · " + esc(m.year) : ""} · ${esc(m.size_mb ?? "—")} MB · ${esc(m.uploaded || "")}</div></div>
+    </div>`).join("");
+  } catch (e) {
+    el.innerHTML = `<div class="empty">Ekhono kono movie upload koro ni.<br>Upar theke prothom movie upload koro.</div>`;
+  }
+}
+$("refreshBtn").addEventListener("click", loadMovieList);
+loadMovieList();
+</script>
+</body>
+</html>
