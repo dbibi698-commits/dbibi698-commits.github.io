@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Murshid Movies — Free Movies Download | murshidsk.me</title>
+<meta name="description" content="Search and download free public-domain and Creative Commons movies from the Internet Archive. Hollywood, Bollywood and Tollywood classics with quality, size in MB and language shown before you download.">
+<meta name="theme-color" content="#0b0b14">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0b14;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--txt:#f4f4f8;--mut:#a7a7bb;--acc:#ff3d68;--acc2:#ffb03d;--ok:#2ee6a8}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:86px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(600px 400px at 15% -5%,rgba(255,61,104,.28),transparent 60%),
+ radial-gradient(700px 500px at 90% 10%,rgba(80,60,255,.25),transparent 60%),
+ radial-gradient(500px 500px at 50% 110%,rgba(255,176,61,.16),transparent 60%),var(--bg)}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);background:rgba(11,11,20,.72);border-bottom:1px solid var(--line);padding:14px 16px}
+.logo{font-size:24px;font-weight:900;letter-spacing:.3px}
+.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--mut);font-size:12.5px;margin-top:2px}
+.searchbar{display:flex;gap:8px;margin-top:12px}
+.searchbar input{flex:1;padding:13px 16px;border-radius:16px;border:1px solid var(--line);background:var(--glass);color:var(--txt);font-size:16px;outline:none;backdrop-filter:blur(12px)}
+.searchbar input:focus{border-color:var(--acc)}
+.searchbar button{padding:0 20px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.searchbar button:active{transform:scale(.96)}
+main{max-width:1100px;margin:0 auto;padding:8px 0 20px}
+section.row{margin:22px 0 6px}
+.row h2{font-size:19px;padding:0 16px;display:flex;align-items:center;gap:8px}
+.row h2 small{color:var(--mut);font-size:12px;font-weight:600}
+.cards{display:flex;gap:12px;overflow-x:auto;padding:14px 16px;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:14px 16px}
+.card{flex:0 0 150px;background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;backdrop-filter:blur(14px);transition:transform .18s}
+.grid .card{flex:none}
+.card:active{transform:scale(.96)}
+.card img{width:100%;height:200px;object-fit:cover;display:block;background:#1a1a2b}
+.card .info{padding:10px 11px 12px}
+.card .t{font-size:13.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
+.card .m{color:var(--mut);font-size:11.5px;margin-top:5px;line-height:1.5}
+.badge{display:inline-block;background:rgba(46,230,168,.16);color:var(--ok);border:1px solid rgba(46,230,168,.4);font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-top:6px}
+.empty,.loading{padding:26px 16px;color:var(--mut);font-size:14px;text-align:center}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);margin:0 auto 12px;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.view{display:none}.view.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+nav.bottom{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:space-around;padding:10px 6px;border-radius:24px;background:rgba(20,20,34,.78);border:1px solid var(--line);backdrop-filter:blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+nav.bottom button{background:none;border:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;padding:6px 14px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.bottom button .ic{font-size:20px;line-height:1}
+nav.bottom button.on{color:#fff;background:var(--glass2)}
+/* detail */
+#detail{position:fixed;inset:0;z-index:80;background:rgba(5,5,12,.9);backdrop-filter:blur(10px);overflow-y:auto;display:none}
+#detail.on{display:block;animation:fade .25s}
+.sheet{max-width:820px;margin:0 auto;padding:16px 16px 60px}
+.back{position:sticky;top:12px;z-index:2;background:rgba(20,20,34,.85);border:1px solid var(--line);color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;cursor:pointer;backdrop-filter:blur(14px)}
+.dhead{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+.dhead img{width:150px;height:210px;object-fit:cover;border-radius:18px;border:1px solid var(--line)}
+.dhead h1{font-size:24px;line-height:1.25}
+.dmeta{color:var(--mut);font-size:13.5px;line-height:1.9;margin-top:8px}
+.dmeta b{color:var(--txt)}
+.desc{color:#d8d8e6;font-size:14px;line-height:1.65;margin-top:16px;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px 16px;backdrop-filter:blur(12px)}
+video{width:100%;border-radius:18px;margin-top:16px;background:#000;border:1px solid var(--line)}
+h3.q{font-size:17px;margin:24px 0 4px}
+.qsub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.file{display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;backdrop-filter:blur(12px);flex-wrap:wrap}
+.file .fi{flex:1;min-width:170px}
+.file .fq{font-weight:900;font-size:16px}
+.file .fm{color:var(--mut);font-size:12px;margin-top:3px;word-break:break-all;line-height:1.5}
+.file .sz{font-weight:900;color:var(--acc2);font-size:16px;white-space:nowrap}
+.dl{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:900;padding:12px 20px;border-radius:14px;font-size:15px;white-space:nowrap}
+.dl:active{transform:scale(.95)}
+.play{background:var(--glass2);border:1px solid var(--line);color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;cursor:pointer;font-size:14px}
+.about{padding:22px 16px;max-width:760px;margin:0 auto;line-height:1.75;font-size:15px;color:#dcdce8}
+.about h2{margin:18px 0 8px;font-size:20px;color:#fff}
+.about .box{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(12px);margin-top:14px}
+.dlitem{display:flex;gap:12px;align-items:center;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 16px 10px;backdrop-filter:blur(12px)}
+.dlitem img{width:46px;height:62px;object-fit:cover;border-radius:10px}
+.dlitem .t{font-weight:700;font-size:14px}
+.dlitem .m{color:var(--mut);font-size:12px;margin-top:2px}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:26px 16px 8px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎬 Murshid <span>Movies</span></div>
+  <div class="tag">Free movies download — quality, MB size &amp; language shown first · murshidsk.me</div>
+  <form class="searchbar" id="searchForm">
+    <input id="searchInput" type="search" placeholder="Movie name likho… e.g. Charade, Naseeb" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+</header>
+
+<main>
+  <div class="view on" id="view-home"></div>
+
+  <div class="view" id="view-search">
+    <section class="row"><h2>🔍 Search results <small id="searchCount"></small></h2>
+      <div class="grid" id="searchGrid"></div>
+      <div class="empty" id="searchEmpty">Upar movie name likhe Search chap dao.</div>
+    </section>
+  </div>
+
+  <div class="view" id="view-downloads">
+    <section class="row"><h2>⬇️ My downloads</h2>
+      <p class="qsub" style="padding:6px 16px 12px">Je movie download chap diyecho, segulo ekhane thakbe. File tomar phone-er Downloads folder-e save hobe.</p>
+      <div id="dlList"></div>
+    </section>
+  </div>
+
+  <div class="view" id="view-about">
+    <div class="about">
+      <h2>About Murshid Movies</h2>
+      <p>Murshid Movies (murshidsk.me) lets you search, watch and download <b>free movies only</b> — public-domain and Creative Commons films hosted by the <b>Internet Archive</b> (archive.org).</p>
+      <div class="box">
+        <b>✅ What you will find here</b><br>
+        Old Hollywood classics, classic Bollywood (Hindi) films, Tollywood (Telugu) classics, action, comedy and horror — all legally free to download. Every quality option shows its real file size in MB and the movie language before you tap Download.
+      </div>
+      <div class="box">
+        <b>🚫 What you will NOT find here</b><br>
+        No new copyrighted Hollywood, Bollywood or Tollywood movies. Those belong to their studios and cannot be given away free. If a movie is not legally free, it is not on this site — no fake movies, no fake download links, ever.
+      </div>
+      <h2>How to download</h2>
+      <p>1. Search the movie name above.<br>
+      2. Tap the movie poster.<br>
+      3. You will see every available quality with its size in MB and the language.<br>
+      4. Tap <b>⬇ Download</b> on the quality you want — the file downloads straight from the Internet Archive to your phone.</p>
+      <p style="margin-top:14px;color:var(--mut);font-size:13px">All movies and files are served by the Internet Archive. Rights status is as stated by the Archive for each item.</p>
+    </div>
+  </div>
+
+  <footer>Murshid Movies · murshidsk.me<br>Free public-domain / Creative Commons movies from the Internet Archive only.</footer>
+</main>
+
+<nav class="bottom">
+  <button data-view="home" class="on"><span class="ic">🏠</span>Home</button>
+  <button data-view="search"><span class="ic">🔍</span>Search</button>
+  <button data-view="downloads"><span class="ic">⬇️</span>Downloads</button>
+  <button data-view="about"><span class="ic">ℹ️</span>About</button>
+</nav>
+
+<div id="detail"><div class="sheet">
+  <button class="back" id="backBtn">← Back</button>
+  <div id="detailBody"></div>
+</div></div>
+
+<script>
+const API = "https://archive.org/advancedsearch.php";
+const CATS = [
+  ["🎥 Hollywood Classics", "collection:(feature_films) AND language:(English) AND year:[1930 TO 1969]"],
+  ["🇮🇳 Bollywood (Hindi)", "collection:(feature_films) AND language:(Hindi)"],
+  ["🌴 Tollywood (Telugu)", "collection:(feature_films) AND (language:(Telugu) OR language:(tel) OR subject:(Telugu))"],
+  ["🏛️ Golden Classics", "collection:(feature_films) AND year:[1920 TO 1949]"],
+  ["💥 Action", "collection:(feature_films) AND subject:(Action)"],
+  ["😂 Comedy", "collection:(feature_films) AND subject:(Comedy)"],
+  ["👻 Horror", "collection:(feature_films) AND subject:(Horror)"]
+];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const langOf = v => Array.isArray(v) ? v.join(", ") : (v || "—");
+const poster = id => "https://archive.org/services/img/" + encodeURIComponent(id);
+
+async function searchArchive(q, rows) {
+  const p = new URLSearchParams();
+  p.set("q", q);
+  ["identifier","title","year","language","downloads"].forEach(f => p.append("fl[]", f));
+  p.append("sort[]", "downloads desc");
+  p.set("rows", rows || 24); p.set("page", 1); p.set("output", "json");
+  const r = await fetch(API + "?" + p.toString());
+  if (!r.ok) throw new Error("Archive search failed");
+  const d = await r.json();
+  return d.response || { numFound: 0, docs: [] };
+}
+
+function cardHTML(doc) {
+  const lang = langOf(doc.language);
+  return `<div class="card" data-id="${esc(doc.identifier)}">
+    <img loading="lazy" src="${poster(doc.identifier)}" alt="" onerror="this.style.opacity=.25">
+    <div class="info">
+      <div class="t">${esc(doc.title || doc.identifier)}</div>
+      <div class="m">${doc.year ? esc(doc.year) + " · " : ""}🌐 ${esc(lang)}</div>
+      <span class="badge">FREE ⬇</span>
+    </div></div>`;
+}
+
+async function loadHome() {
+  const home = document.getElementById("view-home");
+  home.innerHTML = CATS.map((c, i) =>
+    `<section class="row"><h2>${c[0]} <small id="cnt${i}"></small></h2>
+     <div class="cards" id="row${i}"><div class="loading"><div class="spin"></div>Loading…</div></div></section>`).join("");
+  CATS.forEach(async (c, i) => {
+    const el = document.getElementById("row" + i);
+    try {
+      const res = await searchArchive(c[1], 24);
+      document.getElementById("cnt" + i).textContent = res.numFound.toLocaleString() + " movies";
+      el.innerHTML = res.docs.length ? res.docs.map(cardHTML).join("")
+        : `<div class="empty">Ekhane ekhon kono free movie nei.</div>`;
+    } catch (e) {
+      el.innerHTML = `<div class="empty">Load holo na — internet check kore abar try koro.</div>`;
+    }
+  });
+}
+
+/* tabs */
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + name));
+  document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
+  if (name === "downloads") renderDownloads();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("nav.bottom button").forEach(b =>
+  b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* search */
+document.getElementById("searchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = document.getElementById("searchInput").value.trim();
+  if (!q) return;
+  showView("search");
+  const grid = document.getElementById("searchGrid"), empty = document.getElementById("searchEmpty");
+  document.getElementById("searchCount").textContent = "“" + q + "”";
+  empty.style.display = "none";
+  grid.innerHTML = `<div class="loading" style="grid-column:1/-1"><div class="spin"></div>Searching…</div>`;
+  try {
+    const safe = q.replace(/["()]/g, " ").trim();
+    const res = await searchArchive(
+      `collection:(feature_films) AND (title:(${safe}) OR ${safe})`, 48);
+    if (!res.docs.length) {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      empty.textContent = "“" + q + "” name-e kono free movie pawa gelo na. Onno name try koro — mone rekho, ekhane shudhu legally free (public-domain / CC) movie-i ache.";
+    } else {
+      document.getElementById("searchCount").textContent =
+        "“" + q + "” · " + res.numFound.toLocaleString() + " found";
+      grid.innerHTML = res.docs.map(cardHTML).join("");
+    }
+  } catch (err) {
+    grid.innerHTML = "";
+    empty.style.display = "block";
+    empty.textContent = "Search holo na — internet check kore abar try koro.";
+  }
+});
+
+/* detail */
+const detail = document.getElementById("detail");
+document.getElementById("backBtn").addEventListener("click", () => {
+  detail.classList.remove("on");
+  document.getElementById("detailBody").innerHTML = "";
+});
+document.addEventListener("click", e => {
+  const card = e.target.closest(".card");
+  if (card) openDetail(card.dataset.id);
+});
+
+function fmtMB(bytes) {
+  const n = Number(bytes);
+  if (!n) return "size —";
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+  return (n / 1048576).toFixed(1) + " MB";
+}
+function qualityLabel(f) {
+  const w = Number(f.width), h = Number(f.height);
+  if (h >= 2160) return "4K";
+  if (h >= 1080) return "1080p Full HD";
+  if (h >= 720) return "720p HD";
+  if (h >= 480) return "480p";
+  if (h >= 360) return "360p";
+  if (w && h) return w + "×" + h;
+  const name = (f.name || "").toLowerCase();
+  if (name.includes("512kb")) return "Low quality (small file)";
+  if (name.includes("1mb")) return "Medium quality";
+  return "Standard quality";
+}
+const VIDEO_RE = /\.(mp4|mkv|avi|mpg|mpeg|ogv|webm|mov|m4v)$/i;
+
+async function openDetail(id) {
+  detail.classList.add("on");
+  detail.scrollTop = 0;
+  const body = document.getElementById("detailBody");
+  body.innerHTML = `<div class="loading" style="padding-top:80px"><div class="spin"></div>Movie load hocche…</div>`;
+  try {
+    const r = await fetch("https://archive.org/metadata/" + encodeURIComponent(id));
+    if (!r.ok) throw new Error("metadata failed");
+    const d = await r.json();
+    const m = d.metadata || {};
+    const files = (d.files || []).filter(f => VIDEO_RE.test(f.name || ""))
+      .sort((a, b) => Number(a.size || 0) - Number(b.size || 0));
+    const lang = langOf(m.language);
+    const desc = String(m.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600);
+    const playable = files.find(f => /\.mp4$/i.test(f.name));
+
+    let html = `<div class="dhead">
+      <img src="${poster(id)}" alt="" onerror="this.style.opacity=.25">
+      <div style="flex:1;min-width:220px">
+        <h1>${esc(m.title || id)}</h1>
+        <div class="dmeta">
+          ${m.date ? "📅 <b>" + esc(String(m.date).slice(0, 10)) + "</b><br>" : ""}
+          🌐 Language: <b>${esc(lang)}</b><br>
+          ${m.director ? "🎬 Director: <b>" + esc(langOf(m.director)) + "</b><br>" : ""}
+          <span class="badge">FREE · Internet Archive</span>
+        </div>
+      </div></div>`;
+    if (desc) html += `<div class="desc">${esc(desc)}${desc.length >= 600 ? "…" : ""}</div>`;
+    if (playable) {
+      const src = "https://archive.org/download/" + encodeURIComponent(id) + "/" +
+                  playable.name.split("/").map(encodeURIComponent).join("/");
+      html += `<video controls preload="metadata" poster="${poster(id)}" src="${src}"></video>
+               <p class="qsub" style="margin-top:8px">▶ Play chaple ekhanei cholbe (chhoto quality-te). Boro quality-r jonno niche theke download koro.</p>`;
+    }
+    html += `<h3 class="q">⬇ Download quality choose koro</h3>
+             <p class="qsub">Prottek quality-r pashe asol file size (MB) deowa ache · Language: <b>${esc(lang)}</b></p>`;
+    if (!files.length) {
+      html += `<div class="empty">Ei movie-r download file Archive-e pawa gelo na.</div>`;
+    } else {
+      html += files.map(f => {
+        const url = "https://archive.org/download/" + encodeURIComponent(id) + "/" +
+                    f.name.split("/").map(encodeURIComponent).join("/");
+        const res = (f.width && f.height) ? f.width + "×" + f.height : "";
+        const mins = f.length ? Math.round(Number(f.length) / 60) + " min" : "";
+        return `<div class="file">
+          <div class="fi">
+            <div class="fq">${esc(qualityLabel(f))}</div>
+            <div class="fm">${esc(f.format || "")}${res ? " · " + res : ""}${mins ? " · " + mins : ""}<br>${esc(f.name)}</div>
+          </div>
+          <div class="sz">${fmtMB(f.size)}</div>
+          <a class="dl" href="${url}" data-dl="${esc(id)}" data-title="${esc(m.title || id)}" data-q="${esc(qualityLabel(f))}" data-size="${fmtMB(f.size)}">⬇ Download</a>
+        </div>`;
+      }).join("");
+    }
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = `<div class="empty" style="padding-top:80px">Movie load holo na — internet check kore abar try koro.</div>`;
+  }
+}
+
+/* downloads history (this device only) */
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-dl]");
+  if (!a) return;
+  try {
+    const list = JSON.parse(localStorage.getItem("mm_downloads") || "[]");
+    list.unshift({ id: a.dataset.dl, title: a.dataset.title, q: a.dataset.q,
+                   size: a.dataset.size, when: new Date().toISOString() });
+    localStorage.setItem("mm_downloads", JSON.stringify(list.slice(0, 50)));
+  } catch (err) {}
+});
+function renderDownloads() {
+  const el = document.getElementById("dlList");
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("mm_downloads") || "[]"); } catch (e) {}
+  if (!list.length) {
+    el.innerHTML = `<div class="empty">Ekhono kono download koro ni.<br>Home ba Search theke movie bechhe ⬇ Download chap dao.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(x => `<div class="dlitem">
+    <img src="${poster(x.id)}" alt="" onerror="this.style.opacity=.25">
+    <div><div class="t">${esc(x.title)}</div>
+    <div class="m">${esc(x.q)} · ${esc(x.size)} · ${new Date(x.when).toLocaleDateString()}</div></div>
+  </div>`).join("");
+}
+
+loadHome();
+</script>
+</body>
+</html>
