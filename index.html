@@ -19,11 +19,35 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);background:rg
 .logo{font-size:24px;font-weight:900;letter-spacing:.3px}
 .logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{color:var(--mut);font-size:12.5px;margin-top:2px}
-.searchbar{display:flex;gap:8px;margin-top:12px}
-.searchbar input{flex:1;padding:13px 16px;border-radius:16px;border:1px solid var(--line);background:var(--glass);color:var(--txt);font-size:16px;outline:none;backdrop-filter:blur(12px)}
-.searchbar input:focus{border-color:var(--acc)}
-.searchbar button{padding:0 20px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;font-size:15px;cursor:pointer}
-.searchbar button:active{transform:scale(.96)}
+/* unique animated search */
+.searchwrap{position:relative;margin-top:12px}
+.searchbar{display:flex;gap:8px;padding:5px;border-radius:22px;border:1px solid var(--line);
+ background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.03));
+ backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
+ transition:box-shadow .35s,border-color .35s,transform .35s}
+.searchbar:focus-within{border-color:rgba(255,61,104,.65);transform:scale(1.015);
+ box-shadow:0 0 0 3px rgba(255,61,104,.22),0 14px 40px rgba(255,61,104,.28),inset 0 1px 0 rgba(255,255,255,.3)}
+.searchbar input{flex:1;min-width:0;padding:12px 15px;border-radius:17px;border:none;background:transparent;color:var(--txt);font-size:16px;outline:none}
+.searchbar input::placeholder{color:var(--mut)}
+.searchbar button{padding:0 22px;border:none;border-radius:17px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 22px rgba(255,61,104,.45);transition:transform .15s}
+.searchbar button:active{transform:scale(.93)}
+#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:70;border-radius:20px;overflow:hidden;
+ background:rgba(22,22,38,.82);border:1px solid rgba(255,255,255,.18);
+ backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+ box-shadow:0 22px 55px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);
+ opacity:0;transform:translateY(-8px) scale(.985);pointer-events:none;transition:opacity .25s,transform .25s}
+#suggest.on{opacity:1;transform:none;pointer-events:auto}
+.sug{display:flex;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;transition:background .15s}
+.sug:active{background:rgba(255,255,255,.1)}
+.sug img{width:38px;height:52px;object-fit:cover;border-radius:9px;background:#1a1a2b;flex:0 0 auto}
+.sug .t{font-weight:700;font-size:14px;line-height:1.3}
+.sug .m{color:var(--mut);font-size:12px;margin-top:2px}
+.sug.all{justify-content:center;font-weight:900;color:var(--acc2);border-top:1px solid var(--line);padding:13px}
+.sughead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 4px;color:var(--mut);font-size:12px;font-weight:800;letter-spacing:.4px}
+.sughead button{background:none;border:none;color:var(--acc);font-weight:800;font-size:12px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 14px}
+.chip{padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:13px;font-weight:700;cursor:pointer;transition:transform .15s}
+.chip:active{transform:scale(.93)}
 main{max-width:1100px;margin:0 auto;padding:8px 0 20px}
 section.row{margin:22px 0 6px}
 .row h2{font-size:19px;padding:0 16px;display:flex;align-items:center;gap:8px}
@@ -81,13 +105,32 @@ nav.bottom button.on .ic{transform:translateY(-2px) scale(1.18)}
 video{width:100%;border-radius:18px;margin-top:16px;background:#000;border:1px solid var(--line)}
 h3.q{font-size:17px;margin:24px 0 4px}
 .qsub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
-.file{display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;backdrop-filter:blur(12px);flex-wrap:wrap}
-.file .fi{flex:1;min-width:170px}
-.file .fq{font-weight:900;font-size:16px}
-.file .fm{color:var(--mut);font-size:12px;margin-top:3px;word-break:break-all;line-height:1.5}
-.file .sz{font-weight:900;color:var(--acc2);font-size:16px;white-space:nowrap}
-.dl{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:900;padding:12px 20px;border-radius:14px;font-size:15px;white-space:nowrap}
-.dl:active{transform:scale(.95)}
+/* unique quality-select download rows */
+.file{position:relative;display:flex;align-items:center;gap:12px;overflow:hidden;
+ background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.03));
+ border:1px solid rgba(255,255,255,.17);border-radius:20px;padding:14px 16px;margin-bottom:11px;
+ backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+ box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.22);
+ animation:fade .3s both}
+.file .fi{flex:1;min-width:160px}
+.qpill{display:inline-block;font-weight:900;font-size:14.5px;padding:5px 13px;border-radius:99px;color:#fff;
+ background:linear-gradient(135deg,#7b5cff,#ff3d68);box-shadow:0 4px 16px rgba(255,61,104,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+.file .fm{color:var(--mut);font-size:12px;margin-top:7px;word-break:break-all;line-height:1.5}
+.file .sz{font-weight:900;color:var(--acc2);font-size:17px;white-space:nowrap;text-shadow:0 2px 14px rgba(255,176,61,.45)}
+.dl{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:900;padding:13px 21px;border-radius:15px;font-size:15px;white-space:nowrap;
+ box-shadow:0 8px 26px rgba(255,61,104,.5),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
+.dl::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.5) 50%,transparent 68%);
+ background-size:230% 100%;animation:dlShine 2.8s ease-in-out infinite}
+@keyframes dlShine{0%{background-position:125% 0}55%,100%{background-position:-125% 0}}
+.dl:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.dl::after{animation:none}}
+/* prominent uploaded row */
+section.row.mine{margin:18px 12px 4px;padding:6px 4px 2px;border-radius:26px;
+ background:linear-gradient(135deg,rgba(255,61,104,.16),rgba(255,176,61,.1) 55%,rgba(123,92,255,.14));
+ border:1px solid rgba(255,176,61,.4);
+ box-shadow:0 16px 44px rgba(255,61,104,.22),inset 0 1px 0 rgba(255,255,255,.28);
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+section.row.mine h2{font-size:21px}
 .play{background:var(--glass2);border:1px solid var(--line);color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;cursor:pointer;font-size:14px}
 .about{padding:22px 16px;max-width:760px;margin:0 auto;line-height:1.75;font-size:15px;color:#dcdce8}
 .about h2{margin:18px 0 8px;font-size:20px;color:#fff}
@@ -103,10 +146,13 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:26px 16px 8px;l
 <header>
   <div class="logo">🎬 Murshid <span>Movies</span></div>
   <div class="tag">Free movies download — quality, MB size &amp; language shown first · murshidsk.me</div>
-  <form class="searchbar" id="searchForm">
-    <input id="searchInput" type="search" placeholder="Movie name likho… e.g. Charade, Naseeb" autocomplete="off">
-    <button type="submit">Search</button>
-  </form>
+  <div class="searchwrap">
+    <form class="searchbar" id="searchForm">
+      <input id="searchInput" type="search" placeholder="🔍 Movie name likho… e.g. Charade, Naseeb" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <div id="suggest"></div>
+  </div>
 </header>
 
 <main>
@@ -221,7 +267,7 @@ function cardHTML(doc) {
 async function loadHome() {
   const home = document.getElementById("view-home");
   const mine = UPLOADED.length
-    ? `<section class="row"><h2>⭐ My Movies <small>${UPLOADED.length} uploaded</small></h2>
+    ? `<section class="row mine"><h2>⭐ My Movies <small>${UPLOADED.length} uploaded · admin panel theke</small></h2>
        <div class="cards">${UPLOADED.map(uploadedCardHTML).join("")}</div></section>`
     : "";
   home.innerHTML = mine + CATS.map((c, i) =>
@@ -255,10 +301,19 @@ document.querySelectorAll("nav.bottom button").forEach(b =>
   b.addEventListener("click", () => showView(b.dataset.view)));
 
 /* search */
+function recentSearches() {
+  try { return JSON.parse(localStorage.getItem("mm_recent") || "[]"); } catch (e) { return []; }
+}
+function saveRecent(q) {
+  const list = [q, ...recentSearches().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+  try { localStorage.setItem("mm_recent", JSON.stringify(list)); } catch (e) {}
+}
 document.getElementById("searchForm").addEventListener("submit", async e => {
   e.preventDefault();
   const q = document.getElementById("searchInput").value.trim();
   if (!q) return;
+  saveRecent(q);
+  hideSuggest();
   showView("search");
   const grid = document.getElementById("searchGrid"), empty = document.getElementById("searchEmpty");
   document.getElementById("searchCount").textContent = "“" + q + "”";
@@ -291,6 +346,72 @@ document.getElementById("searchForm").addEventListener("submit", async e => {
       empty.textContent = "Search holo na — internet check kore abar try koro.";
     }
   }
+});
+
+/* live suggestions + recent searches (real results only) */
+const suggestBox = document.getElementById("suggest");
+const searchInput = document.getElementById("searchInput");
+let sugTimer = null, sugSeq = 0;
+function hideSuggest() { suggestBox.classList.remove("on"); }
+function showRecent() {
+  const list = recentSearches();
+  if (!list.length) { hideSuggest(); return; }
+  suggestBox.innerHTML = `<div class="sughead"><span>🕘 RECENT SEARCH</span><button id="clearRecent" type="button">Clear</button></div>
+    <div class="chips">${list.map(q => `<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join("")}</div>`;
+  suggestBox.classList.add("on");
+  document.getElementById("clearRecent").addEventListener("click", () => {
+    try { localStorage.removeItem("mm_recent"); } catch (e) {}
+    hideSuggest();
+  });
+  suggestBox.querySelectorAll(".chip").forEach(ch => ch.addEventListener("click", () => {
+    searchInput.value = ch.dataset.q;
+    document.getElementById("searchForm").requestSubmit();
+  }));
+}
+async function showSuggestions(q) {
+  const seq = ++sugSeq;
+  const up = UPLOADED.filter(m => (m.title || "").toLowerCase().includes(q.toLowerCase())).slice(0, 4);
+  suggestBox.innerHTML = `<div class="sug"><div class="m">Searching “${esc(q)}”…</div></div>`;
+  suggestBox.classList.add("on");
+  let docs = [];
+  try {
+    const safe = q.replace(/["()]/g, " ").trim();
+    docs = (await searchArchive(`collection:(feature_films) AND title:(${safe})`, 8)).docs;
+  } catch (e) { docs = []; }
+  if (seq !== sugSeq || searchInput.value.trim() !== q) return;
+  const upHTML = up.map(m => `<div class="sug" data-uploaded="${esc(m.slug)}">
+      <img src="${esc(m.thumbnail_url || "")}" alt="" onerror="this.style.opacity=.25">
+      <div><div class="t">⭐ ${esc(m.title)}</div>
+      <div class="m">${m.year ? esc(m.year) + " · " : ""}🌐 ${esc(m.language || "—")} · My Movie</div></div></div>`).join("");
+  const docHTML = docs.map(d => `<div class="sug" data-id="${esc(d.identifier)}">
+      <img src="${poster(d.identifier)}" alt="" onerror="this.style.opacity=.25">
+      <div><div class="t">${esc(d.title || d.identifier)}</div>
+      <div class="m">${d.year ? esc(d.year) + " · " : ""}🌐 ${esc(langOf(d.language))} · FREE</div></div></div>`).join("");
+  suggestBox.innerHTML = (upHTML + docHTML ||
+      `<div class="sug"><div class="m">“${esc(q)}” name-e free movie nei — onno name try koro.</div></div>`) +
+    `<div class="sug all" id="sugAll">🔍 Sob result dekho — “${esc(q)}”</div>`;
+  suggestBox.classList.add("on");
+  suggestBox.querySelectorAll(".sug[data-id]").forEach(el =>
+    el.addEventListener("click", () => { hideSuggest(); openDetail(el.dataset.id); }));
+  suggestBox.querySelectorAll(".sug[data-uploaded]").forEach(el =>
+    el.addEventListener("click", () => { hideSuggest(); openUploadedDetail(el.dataset.uploaded); }));
+  document.getElementById("sugAll").addEventListener("click", () =>
+    document.getElementById("searchForm").requestSubmit());
+}
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim();
+  clearTimeout(sugTimer);
+  if (q.length < 2) { if (!q) showRecent(); else hideSuggest(); return; }
+  sugTimer = setTimeout(() => showSuggestions(q), 350);
+});
+searchInput.addEventListener("focus", () => {
+  if (!searchInput.value.trim()) showRecent();
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest(".searchwrap")) hideSuggest();
+});
+searchInput.addEventListener("keydown", e => {
+  if (e.key === "Escape") hideSuggest();
 });
 
 /* detail */
@@ -330,8 +451,8 @@ function openUploadedDetail(slug) {
     <p class="qsub">File size niche deowa ache · Language: <b>${esc(m.language || "—")}</b></p>
     <div class="file">
       <div class="fi">
-        <div class="fq">Full movie</div>
-        <div class="fm">${esc(m.category || "Other")}${m.uploaded ? " · Uploaded " + esc(m.uploaded) : ""}</div>
+        <span class="qpill">⭐ Full movie</span>
+        <div class="fm">${esc(m.category || "Other")} · 🌐 ${esc(m.language || "—")}${m.uploaded ? " · Uploaded " + esc(m.uploaded) : ""}</div>
       </div>
       <div class="sz">${m.size_mb != null ? esc(m.size_mb) + " MB" : "size —"}</div>
       <a class="dl" href="${esc(m.video_url)}" download data-dl="up-${esc(m.slug)}" data-title="${esc(m.title)}" data-q="Full movie" data-size="${m.size_mb != null ? esc(m.size_mb) + " MB" : ""}" data-thumb="${esc(thumb)}">⬇ Download</a>
@@ -405,8 +526,8 @@ async function openDetail(id) {
         const mins = f.length ? Math.round(Number(f.length) / 60) + " min" : "";
         return `<div class="file">
           <div class="fi">
-            <div class="fq">${esc(qualityLabel(f))}</div>
-            <div class="fm">${esc(f.format || "")}${res ? " · " + res : ""}${mins ? " · " + mins : ""}<br>${esc(f.name)}</div>
+            <span class="qpill">${esc(qualityLabel(f))}</span>
+            <div class="fm">${esc(f.format || "")}${res ? " · " + res : ""}${mins ? " · " + mins : ""} · 🌐 ${esc(lang)}<br>${esc(f.name)}</div>
           </div>
           <div class="sz">${fmtMB(f.size)}</div>
           <a class="dl" href="${url}" data-dl="${esc(id)}" data-title="${esc(m.title || id)}" data-q="${esc(qualityLabel(f))}" data-size="${fmtMB(f.size)}">⬇ Download</a>
