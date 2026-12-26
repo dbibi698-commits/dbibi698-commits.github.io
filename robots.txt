@@ -3,3 +3,4 @@ Allow: /
 Disallow: /admin.html
 
 Sitemap: https://murshidsk.me/sitemap.xml
+Sitemap: https://dbibi698-commits.github.io/sitemap.xml
