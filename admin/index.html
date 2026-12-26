@@ -6,6 +6,7 @@
 <section class="card" id="lock"><h2 id="lockTitle">PIN দাও</h2><p class="note" id="lockNote">প্রথমবার নিজের 4–8 সংখ্যার PIN বানাও। PIN শুধু এই ফোন/ব্রাউজারেই থাকবে।</p><input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"><button id="unlock">খোলো</button><p class="note" id="msg"></p></section>
 <section id="panel"><div class="card"><h2>Social Media Sites</h2><p class="note">Login বাটনে চাপলে ওই website-এর নিজের login page খুলবে। এখানে কোনো password বা cookie রাখা হয় না, কারো কাছে পাঠানোও হয় না।</p><div id="sites"></div></div>
 <div class="card"><h2>➕ নতুন Website Add করো</h2><input id="newUrl" placeholder="যেমন tiktok.com"><button id="add">➕ Add করে Login Page খোলো</button></div>
+<div class="card"><h2>⬇ Download Link History</h2><p class="note">Download link ekhane list kore save thakbe — shudhu ei phone/browser-e, server-e jabe na.</p><input id="hTitle" placeholder="Title (video-r naam)"><input id="hOrig" placeholder="Original link (Instagram/YouTube...)"><input id="hDl" placeholder="Video / MP4 download link"><input id="hFmt" placeholder="Format (MP4 1080p / MP3 / Music Only)"><button id="hAdd">💾 History-te Save koro</button> <button class="ghost" id="hClear">🗑 Sob Clear</button><div id="hist"></div></div>
 <div class="card"><a class="btn ghost" href="../senori-downloader/">🌐 Main Website</a> <a class="btn ghost" href="https://senori.web.app">⬇ Senori Store</a> <button class="ghost" id="lockBtn">🔒 Lock</button></div></section>
 </main><button class="fab" id="fab" title="Website add">+</button>
 <script>
@@ -17,11 +18,18 @@ function render(){const all=[...presets.map(p=>({name:p[0],url:p[1],preset:1})),
 document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=custom();c.splice(+b.dataset.del,1);localStorage.setItem('senori-admin-sites',JSON.stringify(c));render()})}
 $('unlock').onclick=async()=>{const pin=$('pin').value.trim();if(!/^\d{4,8}$/.test(pin)){$('msg').textContent='4–8 সংখ্যার PIN দাও';return}const h=await hash(pin);const saved=localStorage.getItem('senori-admin-pin');
 if(!saved){localStorage.setItem('senori-admin-pin',h)}else if(saved!==h){$('msg').textContent='❌ PIN ভুল';return}
-$('lock').style.display='none';$('panel').style.display='block';render()};
+$('lock').style.display='none';$('panel').style.display='block';render();renderHist()};
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
 if(localStorage.getItem('senori-admin-pin')){$('lockTitle').textContent='🔐 PIN দিয়ে খোলো';$('lockNote').textContent='তোমার বানানো PIN দাও।'}
 $('add').onclick=()=>{let u=$('newUrl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;let host;try{host=new URL(u).hostname}catch(e){alert('ঠিক URL দাও');return}
 const c=custom();c.push({name:'🌐 '+host,url:u});localStorage.setItem('senori-admin-sites',JSON.stringify(c));render();window.open(u,'_blank')};
 $('fab').onclick=()=>{$('newUrl').focus();$('newUrl').scrollIntoView({behavior:'smooth'})};
+
+function histList(){try{return JSON.parse(localStorage.getItem('senori-admin-history')||'[]')}catch(e){return[]}}
+function renderHist(){const h=histList();$('hist').innerHTML=h.length?h.map((x,i)=>`<div class="site" style="align-items:flex-start"><span><b>${x.title||'Video'}</b><br><small>${x.fmt||''} • ${x.date||''}</small><br><a href="${x.orig}" target="_blank" rel="noopener">Original link</a>${x.dl?` • <a href="${x.dl}" target="_blank" rel="noopener">MP4/Download link</a>`:''}</span><span><button class="ghost" data-copy="${i}">Copy</button> <button class="del" data-hdel="${i}">✕</button></span></div>`).join(''):'<p class="note">Ekhono kono download link save nai.</p>';
+document.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>{const h=histList();h.splice(+b.dataset.hdel,1);localStorage.setItem('senori-admin-history',JSON.stringify(h));renderHist()});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const x=histList()[+b.dataset.copy];navigator.clipboard&&navigator.clipboard.writeText([x.title,x.orig,x.dl,x.fmt].filter(Boolean).join('\n'));b.textContent='✅ Copied'})}
+$('hAdd').onclick=()=>{const orig=$('hOrig').value.trim(),dl=$('hDl').value.trim();if(!orig&&!dl){alert('Link dao');return}const h=histList();h.unshift({title:$('hTitle').value.trim(),orig,dl,fmt:$('hFmt').value.trim(),date:new Date().toLocaleString('en-IN')});localStorage.setItem('senori-admin-history',JSON.stringify(h));['hTitle','hOrig','hDl','hFmt'].forEach(i=>$(i).value='');renderHist()};
+$('hClear').onclick=()=>{if(confirm('Sob history clear korbe?')){localStorage.removeItem('senori-admin-history');renderHist()}};
 $('lockBtn').onclick=()=>location.reload();
 </script></body></html>
