@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Senori AllSaver — Admin Panel</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12071f">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 50% -10%,#3b1163,#12071f 60%);color:#fff;min-height:100vh}.wrap{max-width:720px;margin:auto;padding:28px 18px 60px}h1{font-size:30px;background:linear-gradient(90deg,#a855f7,#ec4899,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;margin:16px 0}input{width:100%;padding:14px;border-radius:12px;border:1px solid #555;background:#1c0b33;color:#fff;font-size:17px;margin:8px 0}button,.btn{display:inline-block;padding:13px 22px;border:0;border-radius:999px;background:linear-gradient(90deg,#ec4899,#f97316);color:#fff;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}.ghost{background:rgba(255,255,255,.12)}.site{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1)}.site a{color:#fff;font-weight:650;text-decoration:none}.del{background:none;color:#ff9db1;padding:6px}.note{color:#cbbde9;line-height:1.6;font-size:14px}#panel{display:none}.fab{position:fixed;right:22px;bottom:22px;width:62px;height:62px;border-radius:50%;font-size:34px;padding:0}</style></head>
+<body><main class="wrap"><h1>🔐 Senori AllSaver Admin</h1>
+<section class="card" id="lock"><h2 id="lockTitle">PIN দাও</h2><p class="note" id="lockNote">প্রথমবার নিজের 4–8 সংখ্যার PIN বানাও। PIN শুধু এই ফোন/ব্রাউজারেই থাকবে।</p><input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"><button id="unlock">খোলো</button><p class="note" id="msg"></p></section>
+<section id="panel"><div class="card"><h2>Social Media Sites</h2><p class="note">Login বাটনে চাপলে ওই website-এর নিজের login page খুলবে। এখানে কোনো password বা cookie রাখা হয় না, কারো কাছে পাঠানোও হয় না।</p><div id="sites"></div></div>
+<div class="card"><h2>➕ নতুন Website Add করো</h2><input id="newUrl" placeholder="যেমন tiktok.com"><button id="add">➕ Add করে Login Page খোলো</button></div>
+<div class="card"><a class="btn ghost" href="../senori-downloader/">🌐 Main Website</a> <a class="btn ghost" href="https://senori.web.app">⬇ Senori Store</a> <button class="ghost" id="lockBtn">🔒 Lock</button></div></section>
+</main><button class="fab" id="fab" title="Website add">+</button>
+<script>
+const presets=[["▶ YouTube","https://www.youtube.com"],["📸 Instagram","https://www.instagram.com/accounts/login/"],["🌐 Facebook","https://www.facebook.com/login"],["🌐 X (Twitter)","https://x.com/login"],["🌐 Pinterest","https://www.pinterest.com/login/"],["🌐 Snapchat","https://accounts.snapchat.com/accounts/login"],["🎵 TikTok","https://www.tiktok.com/login"],["🌐 Reddit","https://www.reddit.com/login/"]];
+const $=id=>document.getElementById(id);
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('senori-admin:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function custom(){try{return JSON.parse(localStorage.getItem('senori-admin-sites')||'[]')}catch(e){return[]}}
+function render(){const all=[...presets.map(p=>({name:p[0],url:p[1],preset:1})),...custom()];$('sites').innerHTML=all.map((s,i)=>`<div class="site"><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a><span><a class="btn" href="${s.url}" target="_blank" rel="noopener">Login</a>${s.preset?'':` <button class="del" data-del="${i-presets.length}">✕</button>`}</span></div>`).join('');
+document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=custom();c.splice(+b.dataset.del,1);localStorage.setItem('senori-admin-sites',JSON.stringify(c));render()})}
+$('unlock').onclick=async()=>{const pin=$('pin').value.trim();if(!/^\d{4,8}$/.test(pin)){$('msg').textContent='4–8 সংখ্যার PIN দাও';return}const h=await hash(pin);const saved=localStorage.getItem('senori-admin-pin');
+if(!saved){localStorage.setItem('senori-admin-pin',h)}else if(saved!==h){$('msg').textContent='❌ PIN ভুল';return}
+$('lock').style.display='none';$('panel').style.display='block';render()};
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
+if(localStorage.getItem('senori-admin-pin')){$('lockTitle').textContent='🔐 PIN দিয়ে খোলো';$('lockNote').textContent='তোমার বানানো PIN দাও।'}
+$('add').onclick=()=>{let u=$('newUrl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;let host;try{host=new URL(u).hostname}catch(e){alert('ঠিক URL দাও');return}
+const c=custom();c.push({name:'🌐 '+host,url:u});localStorage.setItem('senori-admin-sites',JSON.stringify(c));render();window.open(u,'_blank')};
+$('fab').onclick=()=>{$('newUrl').focus();$('newUrl').scrollIntoView({behavior:'smooth'})};
+$('lockBtn').onclick=()=>location.reload();
+</script></body></html>
