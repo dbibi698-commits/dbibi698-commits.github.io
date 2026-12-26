@@ -198,7 +198,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v8 fresh-link + fast parallel detect 2026-12-26
+/* AllSocialDL detect v10 fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -212,20 +212,78 @@ function asdName(t,ext){return (String(t||'AllSocialDL').replace(/[\\/:*?"<>|#]+
 function asdSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function asdExpiredErr(){const e=new Error('EXPIRED');e.code='EXPIRED';return e}
 async function asdFetchBlob(url,btn,label){
- /* cache:'no-store' so an expired CDN response is never replayed from cache */
+ /* Full-speed download: probe with a 1-byte Range request. If the CDN
+    supports ranges + CORS (Instagram/Facebook CDN does), download in
+    parallel segments to use the phone's full speed. Otherwise fall back
+    to a single stream. Expired signed links are detected, never saved. */
+ const t0=Date.now();let got=0,total=0;
+ const progress=()=>{if(!btn)return;const sec=Math.max(0.1,(Date.now()-t0)/1000);
+  const spd=(got/1048576/sec).toFixed(1);
+  btn.textContent='⏳ '+label+(total?' '+Math.min(99,Math.round(got/total*100))+'%':'')+
+   ' ('+(got/1048576).toFixed(1)+' MB • '+spd+' MB/s)'};
+ const checkHead=r=>{
+  if(!r.ok){if([401,403,404,410].includes(r.status))throw asdExpiredErr();throw new Error('HTTP '+r.status)}
+  const ct=(r.headers.get('content-type')||'').toLowerCase();
+  if(ct.includes('text/html')||ct.includes('text/plain')||ct.includes('application/json'))
+    throw asdExpiredErr();
+  return ct};
+ const streamInto=async(r,parts)=>{ /* stream one response, counting progress */
+  if(!r.body){const b=await r.arrayBuffer();parts.push(new Uint8Array(b));got+=b.byteLength;progress();return}
+  const rd=r.body.getReader();
+  for(;;){const{done,value}=await rd.read();if(done)break;
+   parts.push(value);got+=value.length;progress()}};
+ let probe;
+ try{probe=await fetch(url,{cache:'no-store',headers:{Range:'bytes=0-0'}})}
+ catch(e){probe=null}
+ if(probe){
+  const ct=checkHead(probe);
+  const cr=probe.headers.get('content-range')||'';
+  const m=cr.match(/\/(\d+)\s*$/);
+  if(probe.status===206&&m){
+   total=+m[1];
+   try{await probe.arrayBuffer()}catch(e){}
+   if(total>=4*1048576){
+    const segCount=Math.min(8,Math.max(4,Math.round(total/(3*1048576))));
+    const segSize=Math.ceil(total/segCount);
+    const segParts=new Array(segCount);
+    let nextSeg=0;
+    const worker=async()=>{
+     while(nextSeg<segCount){const i=nextSeg++;
+      const a=i*segSize,b=Math.min(total-1,a+segSize-1);
+      let lastErr=null;
+      for(let attempt=0;attempt<2;attempt++){
+       try{const r=await fetch(url,{cache:'no-store',headers:{Range:'bytes='+a+'-'+b}});
+        checkHead(r);if(r.status!==206)throw new Error('range not supported');
+        const parts=[];const before=got;
+        try{await streamInto(r,parts)}
+        catch(e){got=before;throw e}
+        segParts[i]=parts;lastErr=null;break}
+       catch(e){lastErr=e;if(e.code==='EXPIRED')throw e}}
+      if(lastErr)throw lastErr}};
+    try{
+     await Promise.all(Array.from({length:segCount},worker));
+     const blob=new Blob(segParts.flat(),{type:ct||'video/mp4'});
+     if(blob.size<10240)throw asdExpiredErr();
+     if(Math.abs(blob.size-total)>1024)throw new Error('incomplete download');
+     return blob;
+    }catch(e){if(e.code==='EXPIRED')throw e;
+     /* parallel failed (CORS/range) - fall through to single stream */
+     got=0;total=0}
+   }
+  }else if(probe.status===200){
+   /* Server ignored Range and is already sending the whole file - use it. */
+   total=+probe.headers.get('content-length')||0;
+   const parts=[];await streamInto(probe,parts);
+   const blob=new Blob(parts,{type:ct||'video/mp4'});
+   if(blob.size<10240)throw asdExpiredErr();
+   return blob;
+  }
+ }
+ /* Single-stream fallback */
  const r=await fetch(url,{cache:'no-store'});
- if(!r.ok){if([401,403,404,410].includes(r.status))throw asdExpiredErr();throw new Error('HTTP '+r.status)}
- const ct=(r.headers.get('content-type')||'').toLowerCase();
- const total=+r.headers.get('content-length')||0;
- /* Expired signed links often return 200 with a tiny text page ("Key is expired") */
- if(ct.includes('text/html')||ct.includes('text/plain')||ct.includes('application/json')){
-   const t=await r.text().catch(()=> '');
-   if(/expired|key is|invalid|forbidden|not found/i.test(t)||t.length<4096)throw asdExpiredErr();
-   throw new Error('Not a video file');}
- if(!r.body||!total){const b=await r.blob();if(b.size<10240)throw asdExpiredErr();return b}
- const rd=r.body.getReader(),parts=[];let got=0;
- for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-  if(btn)btn.textContent='⏳ '+label+' '+Math.min(99,Math.round(got/total*100))+'% ('+(got/1048576).toFixed(1)+' MB)';}
+ const ct=checkHead(r);
+ total=+r.headers.get('content-length')||0;got=0;
+ const parts=[];await streamInto(r,parts);
  const blob=new Blob(parts,{type:ct||'video/mp4'});
  if(blob.size<10240)throw asdExpiredErr();
  return blob}
@@ -309,36 +367,60 @@ async function asdDetectRace(u,force,onPartial){
 async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
 function asdIsDirectFileLink(u){
  try{const x=new URL(u);return /\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(x.pathname)||/(^|\.)cdn|cdninstagram|fbcdn|googlevideo/i.test(x.hostname)||/[?&](key|token|sig|signature|expires|oh|oe)=/i.test(x.search)}catch(e){return false}}
-function asdLoadLame(){return new Promise((res,rej)=>{if(window.lamejs)return res();
- const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
- s.onload=()=>window.lamejs?res():rej(new Error('MP3 encoder load failed'));s.onerror=()=>rej(new Error('MP3 encoder load failed'));
- document.head.appendChild(s)})}
-async function asdMp3FromBlob(blob,title,btn,bitrate,suffix){
-  btn.textContent='⏳ Making MP3…';
-  const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();
-  const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close&&ctx.close();
+function asdLoadLame(){return new Promise((res,rej)=>{
+ if(window.lamejs&&window.lamejs.Mp3Encoder)return res();
+ const cdns=['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js',
+  'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',
+  'https://unpkg.com/lamejs@1.2.1/lame.min.js'];
+ let i=0;const tryNext=()=>{
+  if(i>=cdns.length)return rej(new Error('MP3 encoder could not load — check internet'));
+  const sc=document.createElement('script');sc.src=cdns[i++];
+  sc.onload=()=>(window.lamejs&&window.lamejs.Mp3Encoder)?res():tryNext();
+  sc.onerror=tryNext;document.head.appendChild(sc)};
+ tryNext()})}
+
+async function asdMp3FromBlob(blob,title,btn,bitrate,suffix,ctx){
+  btn.textContent='⏳ Decoding audio…';
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+  try{await ctx.resume()}catch(e){}
+  let buf;
+  try{buf=await ctx.decodeAudioData(await blob.arrayBuffer())}
+  catch(e){throw new Error('Audio decode failed on this phone browser — try MP4, or a shorter video')}
+  try{ctx.close&&ctx.close()}catch(e){}
+  const LAME_RATES=[8000,11025,12000,16000,22050,24000,32000,44100,48000];
+  if(!LAME_RATES.includes(buf.sampleRate)&&window.OfflineAudioContext){
+    btn.textContent='⏳ Converting audio…';
+    const off=new OfflineAudioContext(Math.min(2,buf.numberOfChannels),Math.ceil(buf.duration*44100),44100);
+    const src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+    buf=await off.startRendering()}
   const ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate;
   const enc=new lamejs.Mp3Encoder(ch,sr,bitrate),parts=[],N=1152;
   const L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):null;
-  const to16=f=>{const o=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*32768:v*32767}return o};
-  const l16=to16(L),r16=R?to16(R):null;
-  for(let i=0;i<l16.length;i+=N*40){const end=Math.min(l16.length,i+N*40);
-   for(let j=i;j<end;j+=N){const d=ch>1?enc.encodeBuffer(l16.subarray(j,j+N),r16.subarray(j,j+N)):enc.encodeBuffer(l16.subarray(j,j+N));
+  const chunk16=(f,a,b)=>{const o=new Int16Array(b-a);
+    for(let i=a;i<b;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i-a]=v<0?v*32768:v*32767}return o};
+  for(let i=0;i<L.length;i+=N*20){const end=Math.min(L.length,i+N*20);
+   for(let j=i;j<end;j+=N){const e2=Math.min(end,j+N);
+    const d=ch>1?enc.encodeBuffer(chunk16(L,j,e2),chunk16(R,j,e2)):enc.encodeBuffer(chunk16(L,j,e2));
     if(d.length)parts.push(new Uint8Array(d))}
-   btn.textContent='⏳ Making MP3 '+Math.round(end/l16.length*100)+'%';
+   btn.textContent='⏳ Making MP3 '+Math.round(end/L.length*100)+'% — keep this page open';
    await new Promise(r=>setTimeout(r,0))}
   const tail=enc.flush();if(tail.length)parts.push(new Uint8Array(tail));
-  asdSave(new Blob(parts,{type:'audio/mpeg'}),asdName(title+(suffix?' '+suffix:''),'mp3'))}
+  const mp3=new Blob(parts,{type:'audio/mpeg'});
+  if(mp3.size<1024)throw new Error('MP3 came out empty — try again');
+  asdSave(mp3,asdName(title+(suffix?' '+suffix:''),'mp3'))}
+
 /* Download with fresh-link retry: attempt -> if expired, re-detect original
    link again and retry once. Never opens the direct CDN link in a tab. */
+let asdBlobByOriginal={};
 async function asdFreshDownload(u,btn,makeUrl){
+ if(asdBlobByOriginal[u])return{blob:asdBlobByOriginal[u].blob,fresh:asdBlobByOriginal[u].fresh};
  let lastErr=null;
  for(let attempt=0;attempt<2;attempt++){
   btn.textContent=attempt?'⏳ Link expired — getting a fresh link…':'⏳ Getting fresh link…';
   const fresh=await asdDetectFresh(u);
   const url=makeUrl(fresh);
   if(!url){lastErr=new Error('NO_DIRECT');continue}
-  try{return{blob:await asdFetchBlob(url,btn,'Downloading'),fresh}}
+  try{const blob=await asdFetchBlob(url,btn,'Downloading');asdBlobByOriginal={};asdBlobByOriginal[u]={blob,fresh};return{blob,fresh}}
   catch(e){lastErr=e;if(e.code!=='EXPIRED')throw e}}
  throw lastErr||asdExpiredErr()}
 document.getElementById('dlGo').onclick=async()=>{
@@ -376,6 +458,7 @@ ${canDl?`<div style="display:grid;gap:10px;margin-top:14px">
 </div><p id="asdDlMsg" style="color:#9d8fc4;font-size:13px;margin-top:10px">Download happens right here in your browser. A fresh download link is fetched when you tap Download, so expired links are replaced automatically.</p>`:''}
 </div>`;
 if(!canDl)return;
+asdLoadLame().catch(()=>{});/* preload MP3 encoder before click */
 const selQ=()=>document.getElementById('asdQuality').value;
 const selB=()=>+document.getElementById('asdBitrate').value;
 const msg=t=>{const el=document.getElementById('asdDlMsg');if(el)el.textContent=t};
@@ -391,19 +474,23 @@ document.getElementById('asdMp4').onclick=async e=>{const btn=e.currentTarget,or
   btn.textContent='✅ MP4 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
  }catch(err){console.error(err);
   btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ Download failed — try again';
-  msg(err.code==='EXPIRED'?expiredMsg:'❌ Download failed. Check your internet and tap MP4 Download again.')}
+  msg(err.code==='EXPIRED'?expiredMsg:'❌ Download failed: '+((err&&err.message)||err)+'. Tap MP4 Download again.')}
  btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
 const mp3Go=async(btn,suffix)=>{const orig=btn.textContent;btn.disabled=true;
+ /* Create + resume AudioContext NOW, inside the tap gesture. Creating it
+    after long downloads leaves it suspended on Android Chrome and
+    decodeAudioData hangs/fails - that broke Music Only / MP3. */
+ let actx=null;try{const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();actx.resume()}catch(e){}
  try{
   if(API&&!direct){const blob=await asdFetchBlob(API.replace(/\/$/,'')+'/api/mp3?url='+encodeURIComponent(u),btn,'Downloading');
     asdSave(blob,asdName(title+(suffix?' '+suffix:''),'mp3'));}
   else{await asdLoadLame();
     const{blob,fresh}=await asdFreshDownload(u,btn,f=>f.direct);
-    await asdMp3FromBlob(blob,fresh.title||title,btn,selB(),suffix);}
+    await asdMp3FromBlob(blob,fresh.title||title,btn,selB(),suffix,actx);}
   btn.textContent='✅ MP3 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
  }catch(err){console.error(err);
   btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ MP3 failed — try again';
-  msg(err.code==='EXPIRED'?expiredMsg:'❌ MP3 failed. Check your internet and try again.')}
+  msg(err.code==='EXPIRED'?expiredMsg:'❌ MP3 failed: '+((err&&err.message)||err)+'. Tap again to retry.')}
  btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
 document.getElementById('asdMp3').onclick=e=>mp3Go(e.currentTarget,'');
 document.getElementById('asdMusic').onclick=e=>mp3Go(e.currentTarget,'(Music Only)');
