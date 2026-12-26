@@ -113,8 +113,7 @@ def extract_info(url):
     # public/no-login only: try client variants before giving up.
     variants = [None]
     if "youtube.com" in url or "youtu.be" in url:
-        variants = [None, ["android", "web"], ["ios", "web"],
-                    ["tv", "web"], ["mweb", "web"]]
+        variants = [None, ["android", "web"], ["tv", "web"]]
     last_err = None
     for clients in variants:
         try:
