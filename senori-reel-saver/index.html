@@ -131,7 +131,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 .asd-hero-compact .badges{margin-top:10px}
 .paste-card{margin-top:0!important}
 </style>
-</head>
+<link rel="preconnect" href="https://api.microlink.io"><link rel="dns-prefetch" href="https://api.microlink.io"></head>
 <body>
 <nav class="asd-top-auth" aria-label="Account"><span id="asdUser"></span><button type="button" class="asd-top-login" onclick="asdAuth('login')">Login</button><button type="button" class="asd-top-register" onclick="asdAuth('register')">Register</button></nav><style>.asd-top-auth{position:fixed;top:10px;right:10px;z-index:9998;display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(18,10,38,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.35);font-family:system-ui,sans-serif}.asd-top-auth button{cursor:pointer;border-radius:999px;padding:6px 11px;font-size:12px;line-height:1;font-weight:800;letter-spacing:.1px;transition:transform .18s,filter .18s}.asd-top-auth button:hover{transform:translateY(-1px);filter:brightness(1.08)}.asd-top-login{border:0;color:#fff;background:linear-gradient(90deg,#ff2e88,#ff8a00)}.asd-top-register{border:1px solid rgba(255,122,182,.85);color:#fff;background:rgba(255,255,255,.06)}#asdUser{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe3f1;font-size:11px;font-weight:700}#asdUser:empty{display:none}@media(max-width:420px){.asd-top-auth{top:8px;right:8px}.asd-top-auth button{padding:6px 9px;font-size:11px}#asdUser{display:none}}</style>
 <main class="wrap">
@@ -163,29 +163,122 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v5 website-download 2026-12-26 */
-const ASD_API_DEFAULT='';/* set to backend URL (e.g. https://user-allsocialdl.hf.space) when server is deployed */
+/* AllSocialDL detect v8 fresh-link + fast parallel detect 2026-12-26
+   Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
+   Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
+   URL, downloads it as a blob with progress, and retries once with another
+   fresh detect if the file link is expired. History stores only the original
+   page link, never the expiring direct file link. */
+const ASD_API_DEFAULT='';/* set to backend URL when server is deployed */
 const API=localStorage.getItem('allsocialdl-api')||ASD_API_DEFAULT;
 function asdEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function asdPlatform(u){try{const h=new URL(u).hostname.replace('www.','');return h.split('.')[0].replace(/^./,c=>c.toUpperCase())}catch(e){return 'Video'}}
 function asdName(t,ext){return (String(t||'AllSocialDL').replace(/[\\/:*?"<>|#]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'AllSocialDL')+'.'+ext}
 function asdSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-async function asdFetchBlob(url,btn,label){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
- const total=+r.headers.get('content-length')||0;if(!r.body||!total)return await r.blob();
+function asdExpiredErr(){const e=new Error('EXPIRED');e.code='EXPIRED';return e}
+async function asdFetchBlob(url,btn,label){
+ /* cache:'no-store' so an expired CDN response is never replayed from cache */
+ const r=await fetch(url,{cache:'no-store'});
+ if(!r.ok){if([401,403,404,410].includes(r.status))throw asdExpiredErr();throw new Error('HTTP '+r.status)}
+ const ct=(r.headers.get('content-type')||'').toLowerCase();
+ const total=+r.headers.get('content-length')||0;
+ /* Expired signed links often return 200 with a tiny text page ("Key is expired") */
+ if(ct.includes('text/html')||ct.includes('text/plain')||ct.includes('application/json')){
+   const t=await r.text().catch(()=> '');
+   if(/expired|key is|invalid|forbidden|not found/i.test(t)||t.length<4096)throw asdExpiredErr();
+   throw new Error('Not a video file');}
+ if(!r.body||!total){const b=await r.blob();if(b.size<10240)throw asdExpiredErr();return b}
  const rd=r.body.getReader(),parts=[];let got=0;
  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-  btn.textContent='⏳ '+label+' '+Math.min(99,Math.round(got/total*100))+'% ('+(got/1048576).toFixed(1)+' MB)';}
- return new Blob(parts,{type:r.headers.get('content-type')||'video/mp4'})}
-let asdBlobCache={};
-async function asdVideoBlob(direct,btn){if(asdBlobCache[direct])return asdBlobCache[direct];
- const b=await asdFetchBlob(direct,btn,'Downloading');asdBlobCache={};asdBlobCache[direct]=b;return b}
+  if(btn)btn.textContent='⏳ '+label+' '+Math.min(99,Math.round(got/total*100))+'% ('+(got/1048576).toFixed(1)+' MB)';}
+ const blob=new Blob(parts,{type:ct||'video/mp4'});
+ if(blob.size<10240)throw asdExpiredErr();
+ return blob}
+/* Fast parallel detect + fresh detect of the ORIGINAL link.
+   Initial detect: API / Microlink / oEmbed race in parallel with timeouts,
+   preview shows as soon as the first source answers, metadata cached 10 min
+   (direct file links are NEVER cached - they expire).
+   Download click: force=true re-detect, cache-busted, no cache. */
+function asdTimeoutFetch(url,ms){
+ const c=('AbortController' in window)?new AbortController():null;
+ const t=c?setTimeout(()=>c.abort(),ms):null;
+ return fetch(url,{cache:'no-store',signal:c?c.signal:undefined})
+  .finally(()=>{if(t)clearTimeout(t)})}
+async function asdFromApi(u,force){
+ if(!API)throw new Error('no api');
+ const r=await asdTimeoutFetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+(force?'&_='+Date.now():''),force?8000:4000);
+ const d=await r.json();if(!r.ok||d.error)throw new Error('api fail');
+ return{title:d.title||'',thumb:d.thumbnail||'',author:'',direct:'',quality:'',size:'',formats:d.formats||[]}}
+async function asdFromMicrolink(u,force){
+ /* force=true bypasses Microlink cache (slower, fresh signed link) - only on download click */
+ const url='https://api.microlink.io?video=true'+(force?'&force=true&_='+Date.now():'')+'&url='+encodeURIComponent(u);
+ const r=await asdTimeoutFetch(url,force?9000:6000);
+ const d=await r.json();const x=d&&d.data||{};
+ const out={title:x.title||'',author:x.author||'',thumb:(x.image&&x.image.url)||'',direct:'',quality:'',size:'',formats:[]};
+ if(x.video&&x.video.url){out.direct=x.video.url;
+  out.quality=(x.video.width&&x.video.height)?x.video.width+'×'+x.video.height:'';
+  out.size=x.video.size_pretty||''}
+ if(!out.direct&&!out.title&&!out.thumb)throw new Error('microlink empty');
+ return out}
+async function asdFromOembed(u){
+ let ep='';
+ if(/youtube\.com|youtu\.be/.test(u))ep='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u);
+ else if(/instagram\.com/.test(u))ep='https://www.instagram.com/api/v1/oembed/?url='+encodeURIComponent(u);
+ else throw new Error('no oembed');
+ const r=await asdTimeoutFetch(ep,2500);if(!r.ok)throw new Error('oembed fail');
+ const d=await r.json();
+ return{title:d.title||'',thumb:d.thumbnail_url||'',author:d.author_name||'',direct:'',quality:'',size:'',formats:[]}}
+const asdMemCache={};
+function asdCacheGet(u){
+ const hit=asdMemCache[u];
+ if(hit&&Date.now()-hit.ts<600000)return hit.data;
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
+  const e=all[u];if(e&&Date.now()-e.ts<600000){asdMemCache[u]=e;return e.data}}catch(err){}
+ return null}
+function asdCachePut(u,d){
+ /* metadata only - never store the expiring direct file link */
+ const data={title:d.title,thumb:d.thumb,author:d.author,quality:d.quality,size:d.size,
+  formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,ext:f.ext,filesize:f.filesize})),
+  canDl:!!(d.direct||(d.formats&&d.formats.length)),direct:''};
+ const e={ts:Date.now(),data};asdMemCache[u]=e;
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
+  all[u]=e;const keys=Object.keys(all);
+  if(keys.length>50)keys.slice(0,keys.length-50).forEach(k=>delete all[k]);
+  localStorage.setItem('asd-detect-cache-v1',JSON.stringify(all))}catch(err){}}
+function asdMerge(base,add){
+ const o=Object.assign({},base);
+ for(const k of['title','thumb','author','direct','quality','size'])if(add[k])o[k]=add[k];
+ if(add.formats&&add.formats.length)o.formats=add.formats;
+ if(add.canDl)o.canDl=true;
+ return o}
+async function asdDetectRace(u,force,onPartial){
+ const cached=force?null:asdCacheGet(u);
+ if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
+ let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
+ const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u)];
+ /* Show preview as soon as the FIRST source answers (even thumbnail/title
+    only), resolve as soon as a downloadable result arrives, or when all
+    sources have settled. */
+ return await new Promise(resolve=>{
+  let settled=0,done=false,cap=null;
+  const finish=()=>{if(done)return;done=true;if(cap)clearTimeout(cap);
+   if(!force&&(merged.direct||merged.formats.length))asdCachePut(u,merged);
+   resolve(merged)};
+  sources.forEach(p=>p.then(d=>{
+    merged=asdMerge(merged,d);
+    if(onPartial&&!done)onPartial(merged);
+    if(merged.direct||merged.formats.length)finish();
+   }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
+  cap=setTimeout(finish,force?9500:6500); /* hard cap, never hang on Detect */
+ })}
+async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
+function asdIsDirectFileLink(u){
+ try{const x=new URL(u);return /\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(x.pathname)||/(^|\.)cdn|cdninstagram|fbcdn|googlevideo/i.test(x.hostname)||/[?&](key|token|sig|signature|expires|oh|oe)=/i.test(x.search)}catch(e){return false}}
 function asdLoadLame(){return new Promise((res,rej)=>{if(window.lamejs)return res();
  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
  s.onload=()=>window.lamejs?res():rej(new Error('MP3 encoder load failed'));s.onerror=()=>rej(new Error('MP3 encoder load failed'));
  document.head.appendChild(s)})}
-async function asdMp3(direct,title,btn,bitrate,suffix){
- const orig=btn.textContent;btn.disabled=true;
- try{await asdLoadLame();const blob=await asdVideoBlob(direct,btn);
+async function asdMp3FromBlob(blob,title,btn,bitrate,suffix){
   btn.textContent='⏳ Making MP3…';
   const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();
   const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close&&ctx.close();
@@ -200,33 +293,40 @@ async function asdMp3(direct,title,btn,bitrate,suffix){
    btn.textContent='⏳ Making MP3 '+Math.round(end/l16.length*100)+'%';
    await new Promise(r=>setTimeout(r,0))}
   const tail=enc.flush();if(tail.length)parts.push(new Uint8Array(tail));
-  asdSave(new Blob(parts,{type:'audio/mpeg'}),asdName(title+(suffix?' '+suffix:''),'mp3'));
-  btn.textContent='✅ MP3 Downloaded — check Downloads';
- }catch(e){btn.textContent='❌ MP3 failed — try again';console.error(e)}
- btn.disabled=false;setTimeout(()=>{btn.textContent=orig},6000)}
+  asdSave(new Blob(parts,{type:'audio/mpeg'}),asdName(title+(suffix?' '+suffix:''),'mp3'))}
+/* Download with fresh-link retry: attempt -> if expired, re-detect original
+   link again and retry once. Never opens the direct CDN link in a tab. */
+async function asdFreshDownload(u,btn,makeUrl){
+ let lastErr=null;
+ for(let attempt=0;attempt<2;attempt++){
+  btn.textContent=attempt?'⏳ Link expired — getting a fresh link…':'⏳ Getting fresh link…';
+  const fresh=await asdDetectFresh(u);
+  const url=makeUrl(fresh);
+  if(!url){lastErr=new Error('NO_DIRECT');continue}
+  try{return{blob:await asdFetchBlob(url,btn,'Downloading'),fresh}}
+  catch(e){lastErr=e;if(e.code!=='EXPIRED')throw e}}
+ throw lastErr||asdExpiredErr()}
 document.getElementById('dlGo').onclick=async()=>{
 const raw=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
 const m=raw.match(/https?:\/\/[^\s]+/);const u=m?m[0]:raw;
 if(!u||!/^https?:\/\//.test(u)){out.innerHTML='<p>Please paste a video link first</p>';return}
+if(asdIsDirectFileLink(u)){out.innerHTML='<p style="color:#ffb4c8">❌ This is a direct file link — those expire quickly (“Key is expired”).<br>Please paste the <b>original video page link</b> (Instagram / YouTube / Facebook post link), then tap Detect &amp; Download.</p>';return}
 g.style.display='block';out.innerHTML='';const t0=Date.now();
 const iv=setInterval(()=>document.getElementById('dlTime').textContent='Detecting… '+((Date.now()-t0)/1000).toFixed(1)+'s',100);
-let title=asdPlatform(u)+' video',thumb='',author='',direct='',quality='',size='',formats=[];
-try{
- if(API){const r=await fetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u));const d=await r.json();
-  if(r.ok&&!d.error){title=d.title||title;thumb=d.thumbnail||'';formats=d.formats||[]}}
-}catch(e){}
-try{const r=await fetch('https://api.microlink.io?video=true&url='+encodeURIComponent(u));const d=await r.json();const x=d&&d.data||{};
- title=x.title||title;author=x.author||author;thumb=thumb||(x.image&&x.image.url)||'';
- if(x.video&&x.video.url){direct=x.video.url;quality=(x.video.width&&x.video.height)?x.video.width+'×'+x.video.height:'';size=x.video.size_pretty||''}
-}catch(e){}
-if(!thumb&&/youtube\.com|youtu\.be/.test(u)){
- try{const d=await(await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u))).json();title=d.title||title;thumb=d.thumbnail_url||'';author=d.author_name||''}catch(e){}
-}
+let shownPartial=false;
+const d=await asdDetectRace(u,false,part=>{
+ if(shownPartial||!part.thumb)return;shownPartial=true;
+ out.innerHTML='<div style="margin-top:18px;text-align:center"><img src="'+asdEsc(part.thumb)+'" style="max-width:280px;width:100%;border-radius:16px" alt=""><h3 style="margin:12px 0 4px">'+asdEsc(part.title||'')+'</h3><p style="color:#9d8fc4">⏳ Video found — getting download options…</p></div>';});
 clearInterval(iv);g.style.display='none';
-try{let h=JSON.parse(localStorage.getItem('allsocialdl-history')||'[]');h.unshift({link:u,mp4:direct||'',title:title,date:new Date().toISOString()});localStorage.setItem('allsocialdl-history',JSON.stringify(h.slice(0,500)))}catch(e){}
-const canDl=!!(direct||formats.length||API);
+const{title,thumb,author,direct,quality,size,formats}=d;
+/* History: original page link only — direct file links expire, never store them.
+   Also strip any expiring direct links saved by older versions. */
+try{let h=JSON.parse(localStorage.getItem('allsocialdl-history')||'[]').map(x=>({link:x.link||'',title:x.title||'',date:x.date||''}));
+ h.unshift({link:u,title:title,date:new Date().toISOString()});
+ localStorage.setItem('allsocialdl-history',JSON.stringify(h.slice(0,500)))}catch(e){}
+const canDl=!!(direct||formats.length||API||d.canDl);
 const qOpts=formats.length?formats.map((f,i)=>`<option value="${i}"${i===formats.length-1?' selected':''}>${f.height?f.height+'p':(f.format_id||'MP4')}${f.ext?' '+asdEsc(f.ext):''}${f.filesize?' • '+(f.filesize/1048576).toFixed(1)+' MB':''}</option>`).join('')
- :(direct?`<option value="direct" selected>MP4 ${asdEsc(quality)}${size?' • '+asdEsc(size):''}</option>`:'');
+ :(canDl?`<option value="direct" selected>MP4 ${asdEsc(quality)}${size?' • '+asdEsc(size):''}</option>`:'');
 out.innerHTML=`<div style="margin-top:18px;text-align:center">
 ${thumb?`<img src="${asdEsc(thumb)}" style="max-width:280px;width:100%;border-radius:16px" alt="">`:''}
 <h3 style="margin:12px 0 4px">${asdEsc(title)}</h3>
@@ -238,24 +338,38 @@ ${canDl?`<div style="display:grid;gap:10px;margin-top:14px">
 <label style="color:#cbbde9;text-align:left">MP3 quality <select id="asdBitrate" style="width:100%;padding:12px;border-radius:12px;font-size:16px"><option>128</option><option selected>192</option><option>320</option></select></label>
 <button class="btn" id="asdMp3" style="border:0;cursor:pointer;margin:0">🎵 MP3 Download</button>
 <button class="btn" id="asdMusic" style="border:0;cursor:pointer;margin:0">🎶 Music Only Download</button>
-</div><p style="color:#9d8fc4;font-size:13px;margin-top:10px">Download happens right here in your browser. MP3 is made from the video audio on your phone.</p>`:''}
+</div><p id="asdDlMsg" style="color:#9d8fc4;font-size:13px;margin-top:10px">Download happens right here in your browser. A fresh download link is fetched when you tap Download, so expired links are replaced automatically.</p>`:''}
 </div>`;
 if(!canDl)return;
 const selQ=()=>document.getElementById('asdQuality').value;
 const selB=()=>+document.getElementById('asdBitrate').value;
+const msg=t=>{const el=document.getElementById('asdDlMsg');if(el)el.textContent=t};
+const expiredMsg='❌ Download link expired again. Please tap Detect & Download once more, then download right away. If it still fails, paste the original video page link again.';
 document.getElementById('asdMp4').onclick=async e=>{const btn=e.currentTarget,orig=btn.textContent;btn.disabled=true;
- try{if(API&&formats.length&&selQ()!=='direct'){const f=formats[+selQ()];
-   const blob=await asdFetchBlob(API.replace(/\/$/,'')+'/api/download?url='+encodeURIComponent(u)+'&format_id='+encodeURIComponent(f.format_id||''),btn,'Downloading');
-   asdSave(blob,asdName(title,'mp4'));}
-  else{const blob=await asdVideoBlob(direct,btn);asdSave(blob,asdName(title,'mp4'))}
-  btn.textContent='✅ MP4 Downloaded — check Downloads';
- }catch(err){if(direct){window.open(direct,'_blank');btn.textContent='⬇ MP4 Download'}else btn.textContent='❌ Download failed — try again'}
- btn.disabled=false;setTimeout(()=>{btn.textContent=orig},6000)};
-const mp3Go=(btn,suffix)=>{if(API&&!direct){btn.textContent='⏳ Downloading…';
-   asdFetchBlob(API.replace(/\/$/,'')+'/api/mp3?url='+encodeURIComponent(u),btn,'Downloading')
-    .then(b=>{asdSave(b,asdName(title+(suffix?' '+suffix:''),'mp3'));btn.textContent='✅ MP3 Downloaded'})
-    .catch(()=>{btn.textContent='❌ MP3 failed — try again'});return}
-  asdMp3(direct,title,btn,selB(),suffix)};
+ try{
+  const wantFormat=(API&&formats.length&&selQ()!=='direct')?formats[+selQ()]:null;
+  const{blob,fresh}=await asdFreshDownload(u,btn,f=>{
+    if(wantFormat){const match=(f.formats||[]).find(x=>String(x.format_id)===String(wantFormat.format_id))||wantFormat;
+      return API.replace(/\/$/,'')+'/api/download?url='+encodeURIComponent(u)+'&format_id='+encodeURIComponent(match.format_id||'')}
+    return f.direct});
+  asdSave(blob,asdName(fresh.title||title,'mp4'));
+  btn.textContent='✅ MP4 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
+ }catch(err){console.error(err);
+  btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ Download failed — try again';
+  msg(err.code==='EXPIRED'?expiredMsg:'❌ Download failed. Check your internet and tap MP4 Download again.')}
+ btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
+const mp3Go=async(btn,suffix)=>{const orig=btn.textContent;btn.disabled=true;
+ try{
+  if(API&&!direct){const blob=await asdFetchBlob(API.replace(/\/$/,'')+'/api/mp3?url='+encodeURIComponent(u),btn,'Downloading');
+    asdSave(blob,asdName(title+(suffix?' '+suffix:''),'mp3'));}
+  else{await asdLoadLame();
+    const{blob,fresh}=await asdFreshDownload(u,btn,f=>f.direct);
+    await asdMp3FromBlob(blob,fresh.title||title,btn,selB(),suffix);}
+  btn.textContent='✅ MP3 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
+ }catch(err){console.error(err);
+  btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ MP3 failed — try again';
+  msg(err.code==='EXPIRED'?expiredMsg:'❌ MP3 failed. Check your internet and try again.')}
+ btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
 document.getElementById('asdMp3').onclick=e=>mp3Go(e.currentTarget,'');
 document.getElementById('asdMusic').onclick=e=>mp3Go(e.currentTarget,'(Music Only)');
 };
