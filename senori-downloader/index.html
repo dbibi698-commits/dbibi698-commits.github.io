@@ -198,7 +198,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v10 fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v11 fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -317,10 +317,49 @@ async function asdFromOembed(u){
  let ep='';
  if(/youtube\.com|youtu\.be/.test(u))ep='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u);
  else if(/instagram\.com/.test(u))ep='https://www.instagram.com/api/v1/oembed/?url='+encodeURIComponent(u);
+ else if(/tiktok\.com/.test(u))ep='https://www.tiktok.com/oembed?url='+encodeURIComponent(u);
+ else if(/vimeo\.com/.test(u))ep='https://vimeo.com/api/oembed.json?url='+encodeURIComponent(u);
  else throw new Error('no oembed');
  const r=await asdTimeoutFetch(ep,2500);if(!r.ok)throw new Error('oembed fail');
  const d=await r.json();
  return{title:d.title||'',thumb:d.thumbnail_url||'',author:d.author_name||'',direct:'',quality:'',size:'',formats:[]}}
+
+/* Platform fallbacks (2026-12-26 platform check): Microlink free tier
+   returns EPROXYNEEDED for YouTube/TikTok and no video for X/Reddit/
+   Vimeo/Dailymotion/some Facebook. These public APIs run from the
+   visitor's own connection and race alongside Microlink/oEmbed. */
+async function asdFromFallback(u){
+ const out={title:'',author:'',thumb:'',direct:'',quality:'',size:'',formats:[]};
+ if(/tiktok\.com/.test(u)){
+  const r=await asdTimeoutFetch('https://www.tikwm.com/api/?url='+encodeURIComponent(u),9000);
+  const d=await r.json();const x=d&&d.data;
+  if(!x||!(x.hdplay||x.play))throw new Error('tikwm empty');
+  out.direct=x.hdplay||x.play;out.title=x.title||'';out.thumb=x.cover||x.origin_cover||'';
+  out.author=(x.author&&x.author.nickname)||'';return out}
+ if(/(twitter|x)\.com/.test(u)){
+  const m=u.match(/(?:twitter|x)\.com\/([^\/]+)\/status\/(\d+)/);if(!m)throw new Error('x parse');
+  try{const r=await asdTimeoutFetch('https://api.fxtwitter.com/'+m[1]+'/status/'+m[2],7000);
+   const d=await r.json();const t=d&&d.tweet;const v=t&&t.media&&t.media.videos&&t.media.videos[0];
+   if(v&&v.url){out.direct=v.url;out.title=t.text||'';out.thumb=v.thumbnail_url||'';
+    out.author=(t.author&&t.author.name)||'';
+    out.quality=(v.width&&v.height)?v.width+'×'+v.height:'';return out}}catch(e){}
+  const r=await asdTimeoutFetch('https://api.vxtwitter.com/'+m[1]+'/status/'+m[2],7000);
+  const d=await r.json();const v=d&&d.media_extended&&d.media_extended.find(x=>x.type==='video'||x.type==='gif');
+  if(!v||!v.url)throw new Error('vx empty');
+  out.direct=v.url;out.title=d.text||'';out.thumb=v.thumbnail_url||'';
+  out.author=d.user_name||'';out.quality=(v.size&&v.size.width)?v.size.width+'×'+v.size.height:'';return out}
+ if(/reddit\.com/.test(u)){
+  const clean=u.split('?')[0].replace(/\/$/,'');
+  const r=await asdTimeoutFetch(clean+'.json?raw_json=1',7000);
+  const d=await r.json();const p=d&&d[0]&&d[0].data&&d[0].data.children&&d[0].data.children[0]&&d[0].data.children[0].data;
+  const rv=p&&((p.secure_media&&p.secure_media.reddit_video)||(p.media&&p.media.reddit_video)||
+   (p.crosspost_parent_list&&p.crosspost_parent_list[0]&&p.crosspost_parent_list[0].secure_media&&p.crosspost_parent_list[0].secure_media.reddit_video));
+  if(!rv||!rv.fallback_url)throw new Error('reddit empty');
+  out.direct=rv.fallback_url;out.title=p.title||'';out.author=p.author||'';
+  out.thumb=(p.preview&&p.preview.images&&p.preview.images[0]&&p.preview.images[0].source&&p.preview.images[0].source.url)||'';
+  out.quality=(rv.width&&rv.height)?rv.width+'×'+rv.height:'';return out}
+ throw new Error('no fallback')}
+
 const asdMemCache={};
 function asdCacheGet(u){
  const hit=asdMemCache[u];
@@ -348,7 +387,7 @@ async function asdDetectRace(u,force,onPartial){
  const cached=force?null:asdCacheGet(u);
  if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
- const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u)];
+ const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),asdFromFallback(u)];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
     only), resolve as soon as a downloadable result arrives, or when all
     sources have settled. */
@@ -421,7 +460,11 @@ async function asdFreshDownload(u,btn,makeUrl){
   const url=makeUrl(fresh);
   if(!url){lastErr=new Error('NO_DIRECT');continue}
   try{const blob=await asdFetchBlob(url,btn,'Downloading');asdBlobByOriginal={};asdBlobByOriginal[u]={blob,fresh};return{blob,fresh}}
-  catch(e){lastErr=e;if(e.code!=='EXPIRED')throw e}}
+  catch(e){lastErr=e;
+   /* No-CORS CDN (e.g. Pinterest): browser fetch is blocked, but the
+      FRESH direct link can still open/save in a new tab. */
+   if(e&&e.name==='TypeError'&&url){window.open(url,'_blank');const err=new Error('OPENED_DIRECT');err.code='OPENED_DIRECT';throw err}
+   if(e.code!=='EXPIRED')throw e}}
  throw lastErr||asdExpiredErr()}
 document.getElementById('dlGo').onclick=async()=>{
 const raw=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
@@ -448,7 +491,7 @@ out.innerHTML=`<div style="margin-top:18px;text-align:center">
 ${thumb?`<img src="${asdEsc(thumb)}" style="max-width:280px;width:100%;border-radius:16px" alt="">`:''}
 <h3 style="margin:12px 0 4px">${asdEsc(title)}</h3>
 ${author?`<p style="color:#cbbde9">${asdEsc(author)}</p>`:''}
-<p style="color:#9d8fc4">${canDl?'✅ Video detected'+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):'❌ Could not detect this video. Check the link and try again.'}</p>
+<p style="color:#9d8fc4">${canDl?'✅ Video detected'+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):'❌ This platform did not give a download link in the browser (YouTube/TikTok/X/Reddit/Vimeo often block website downloads). Try the free Android app below — it downloads these on your phone — or check the link is public.'}</p>
 ${canDl?`<div style="display:grid;gap:10px;margin-top:14px">
 <label style="color:#cbbde9;text-align:left">Quality <select id="asdQuality" style="width:100%;padding:12px;border-radius:12px;font-size:16px">${qOpts}</select></label>
 <button class="btn" id="asdMp4" style="border:0;cursor:pointer;margin:0">⬇ MP4 Download</button>
@@ -474,7 +517,7 @@ document.getElementById('asdMp4').onclick=async e=>{const btn=e.currentTarget,or
   btn.textContent='✅ MP4 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
  }catch(err){console.error(err);
   btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ Download failed — try again';
-  msg(err.code==='EXPIRED'?expiredMsg:'❌ Download failed: '+((err&&err.message)||err)+'. Tap MP4 Download again.')}
+  msg(err.code==='OPENED_DIRECT'?'✅ Video opened in a new tab — long-press / ⋮ menu → Download to save it.':err.code==='EXPIRED'?expiredMsg:'❌ Download failed: '+((err&&err.message)||err)+'. Tap MP4 Download again.')}
  btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
 const mp3Go=async(btn,suffix)=>{const orig=btn.textContent;btn.disabled=true;
  /* Create + resume AudioContext NOW, inside the tap gesture. Creating it
