@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0"><!-- AllSocialDL v3 2026-12-26 -->
 <title>AllSocialDL — All Social Media Unlimited Downloader | MP4 MP3 Music Only Free</title>
 <meta name="description" content="Free all social media downloader APK: Instagram reel download, YouTube MP3 download, Facebook video download, X, Pinterest, Snapchat. Share one-click MP4 with sound, no watermark, MP3, Music Only.">
 <meta name="keywords" content="Instagram video downloader, Instagram reel download, YouTube MP3 downloader, YouTube video download, Facebook video download, TikTok downloader, X Twitter video download, Pinterest video download, Snapchat downloader, all social media downloader, free video downloader APK, MP4 MP3 downloader Android, AllSocialDL">
@@ -67,7 +70,6 @@ h1{background-size:200% auto;animation:asdBg 6s linear infinite}
 <h1>AllSocialDL — All Social Media Unlimited Downloader</h1>
 <p class="sub">Instagram, YouTube, Facebook, X, Pinterest, Snapchat — download videos from all social media in one click</p>
 <p class="en">Free Instagram video downloader, YouTube MP3 downloader and Facebook video download app for Android. Tap Share to get MP4 (with sound, no watermark), MP3 and Music Only.</p>
-<a class="btn" href="#download-apk">📱 Get the Android App</a>
 
 <section class="card" style="text-align:left;margin-top:26px"><h3>🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p>
 <input id="dlUrl" placeholder="Paste video link" style="width:100%;padding:14px;border-radius:12px;border:1px solid #555;background:#1c0b33;color:#fff;font-size:16px;margin:10px 0">
@@ -76,19 +78,48 @@ h1{background-size:200% auto;animation:asdBg 6s linear infinite}
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 <div id="dlOut"></div></section>
 <script>
+/* AllSocialDL detect v3 2026-12-26 */
 const API=localStorage.getItem('allsocialdl-api')||'';
-document.getElementById('dlGo').onclick=async()=>{const u=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
-if(!u){out.innerHTML='<p>Please paste a link first</p>';return}
-const cached=sessionStorage.getItem('dl:'+u); if(cached){out.innerHTML=cached;return}
-g.style.display='block';out.innerHTML='';const t0=Date.now();const iv=setInterval(()=>document.getElementById('dlTime').textContent='Detecting… '+((Date.now()-t0)/1000).toFixed(1)+'s',100);
+function asdEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function asdIntent(u,fmt){const fb=encodeURIComponent(location.origin+location.pathname+'#download-apk');const txt=encodeURIComponent(u);
+return 'intent://share/#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+txt+';S.allsocialdl.format='+fmt+';package=com.senori.reelsaver;S.browser_fallback_url='+fb+';end'}
+function asdPlatform(u){try{const h=new URL(u).hostname.replace('www.','');return h.split('.')[0].replace(/^./,c=>c.toUpperCase())}catch(e){return 'Video'}}
+async function asdDirect(url,btn){btn.textContent='⏳ Downloading…';try{const r=await fetch(url);if(!r.ok)throw 0;const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='AllSocialDL-video.mp4';a.click();btn.textContent='✅ Downloaded — check Gallery/Downloads'}catch(e){window.open(url,'_blank');btn.textContent='⬇ MP4 Download'}}
+document.getElementById('dlGo').onclick=async()=>{
+const raw=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
+const m=raw.match(/https?:\/\/[^\s]+/);const u=m?m[0]:raw;
+if(!u||!/^https?:\/\//.test(u)){out.innerHTML='<p>Please paste a video link first</p>';return}
+g.style.display='block';out.innerHTML='';const t0=Date.now();
+const iv=setInterval(()=>document.getElementById('dlTime').textContent='Detecting… '+((Date.now()-t0)/1000).toFixed(1)+'s',100);
+let title=asdPlatform(u)+' video',thumb='',author='',direct='',quality='',size='';
 try{
- if(!API) throw new Error('noapi');
- const r=await fetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)); const d=await r.json(); if(!r.ok||d.error) throw new Error(d.error||'fail');
- const fmts=(d.formats||[]).map(f=>`<a class="btn" href="${API}/api/download?url=${encodeURIComponent(u)}&format_id=${encodeURIComponent(f.format_id||f.id||'')}">⬇ MP4 ${f.height?f.height+'p':(f.format_note||'')} ${f.filesize?'• '+(f.filesize/1048576).toFixed(1)+' MB':''}</a>`).join(' ');
- out.innerHTML=`<h3>${d.title||'Video'}</h3>${d.thumbnail?`<img src="${d.thumbnail}" style="max-width:100%;border-radius:14px">`:''}<div>${fmts}</div><div><a class="btn" href="${API}/api/mp3?url=${encodeURIComponent(u)}">🎵 MP3 192 kbps</a> <a class="btn" href="${API}/api/mp3?url=${encodeURIComponent(u)}">🎶 Music Only</a></div><p>MP3 quality: 128 • 192 • 320 kbps (select in the app)</p>`;
- sessionStorage.setItem('dl:'+u,out.innerHTML);
-}catch(e){out.innerHTML='<p>🌐 The website server is not online yet, so detection cannot run here. <b>The same engine runs on your phone in the APK — fast detection and download with no server.</b></p><a class="btn" href="#download-apk">📱 Get the Android App</a>'}
-clearInterval(iv);g.style.display='none'};
+ if(API){const r=await fetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u));const d=await r.json();
+  if(r.ok&&!d.error){title=d.title||title;thumb=d.thumbnail||'';const f=(d.formats||[]).slice(-1)[0];if(f){quality=f.height?f.height+'p':''}}}
+}catch(e){}
+if(!thumb){
+ try{const r=await fetch('https://api.microlink.io?video=true&url='+encodeURIComponent(u));const d=await r.json();const x=d&&d.data||{};
+  title=x.title||x.description||title;author=x.author||'';thumb=(x.image&&x.image.url)||'';
+  if(x.video&&x.video.url){direct=x.video.url;quality=(x.video.width&&x.video.height)?x.video.width+'×'+x.video.height:'';size=x.video.size_pretty||''}
+ }catch(e){}
+}
+if(!thumb&&/youtube\.com|youtu\.be/.test(u)){
+ try{const d=await(await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u))).json();title=d.title||title;thumb=d.thumbnail_url||'';author=d.author_name||''}catch(e){}
+}
+clearInterval(iv);g.style.display='none';
+try{let h=JSON.parse(localStorage.getItem('allsocialdl-history')||'[]');h.unshift({link:u,mp4:direct||'',title:title,date:new Date().toISOString()});localStorage.setItem('allsocialdl-history',JSON.stringify(h.slice(0,500)))}catch(e){}
+out.innerHTML=`<div style="margin-top:18px;text-align:center">
+${thumb?`<img src="${asdEsc(thumb)}" style="max-width:280px;width:100%;border-radius:16px" alt="">`:''}
+<h3 style="margin:12px 0 4px">${asdEsc(title)}</h3>
+${author?`<p style="color:#cbbde9">${asdEsc(author)}</p>`:''}
+<p style="color:#9d8fc4">✅ Video detected${quality?' • '+asdEsc(quality):''}${size?' • '+asdEsc(size):''}</p>
+<div style="display:grid;gap:10px;margin-top:14px">
+${direct?`<button class="btn" id="asdMp4" style="border:0;cursor:pointer;margin:0">⬇ MP4 Download${quality?' '+asdEsc(quality):''}${size?' • '+asdEsc(size):''}</button>`:''}
+<a class="btn" style="margin:0" href="${asdIntent(u,'mp4')}">🎬 MP4 Best Quality — Open in App</a>
+<a class="btn" style="margin:0" href="${asdIntent(u,'mp3')}">🎵 MP3 — Open in App</a>
+<a class="btn" style="margin:0" href="${asdIntent(u,'music')}">🎶 Music Only — Open in App</a>
+</div><p style="color:#9d8fc4;font-size:13px;margin-top:10px">All qualities (360p–4K) and MP3 128/192/320 kbps are shown inside the app. App not installed? Scroll to the bottom to download it.</p></div>`;
+const b=document.getElementById('asdMp4');if(b)b.onclick=()=>asdDirect(direct,b);
+};
 </script><section class="grid" aria-label="Features">
 <div class="card"><h3>📤 One Click from Share</h3><p>Watch a video in Instagram, YouTube or any app, tap Share → AllSocialDL, and the video is detected automatically. No need to paste a link, though you can if you prefer.</p></div>
 <div class="card"><h3>🌐 All Social Media</h3><p>YouTube, Instagram, Facebook, X (Twitter), Pinterest and Snapchat logins are ready in Settings. For any other website, add its URL and log in to download videos from that site.</p></div>
