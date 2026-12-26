@@ -233,7 +233,7 @@ section,.card{contain:layout paint}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v25 restored-fast ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v26 youtube-server-retry ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -392,10 +392,11 @@ async function asdFromApi(u,force){
     while the server was still working). Retry once, then stored-alt server. */
  const bases=[API,...(ASD_API_ALT?[ASD_API_ALT]:[])];
  let lastErr=null;
- for(let attempt=0;attempt<1;attempt++){
+ const isYtApi=/(youtube\.com|youtu\.be)/.test(u);const maxAttempt=isYtApi?2:1;
+ for(let attempt=0;attempt<maxAttempt;attempt++){
   for(const base of bases){
    try{
-    const r=await asdTimeoutFetch(base.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+((force||attempt)?'&_='+Date.now():''),force?45000:20000);
+    const r=await asdTimeoutFetch(base.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+((force||attempt)?'&_='+Date.now():''),(force||isYtApi)?45000:20000);
     const d=await r.json();if(!r.ok||d.error)throw new Error('api fail '+(d.error||r.status));
     const fm=(d.formats||[]).map(f=>{if(!f.height&&f.quality){const m=String(f.quality).match(/(\d+)x(\d+)/);if(m){f.width=f.width||+m[1];f.height=+m[2]}}return f});
     if(!fm.length&&!d.title)throw new Error('api empty');
@@ -569,7 +570,7 @@ async function asdDetectRace(u,force,onPartial){
  const cached=force?null:asdCacheGet(u);
  if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
- const isIg=/instagram\.com/.test(u);
+ const isIg=/instagram\.com/.test(u);const isYt=/(youtube\.com|youtu\.be)/.test(u);
  const delayedFallback=asdFromFallback(u); /* v25 restored: fallback races immediately, no server-first wait */
  const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
@@ -584,9 +585,9 @@ async function asdDetectRace(u,force,onPartial){
   sources.forEach(p=>p.then(d=>{
     merged=asdMerge(merged,d);
     if(onPartial&&!done)onPartial(merged);
-    if(merged.formats.length||merged.direct||merged.photo)finish(); /* v25 restored: first downloadable result wins immediately */
+    if(merged.formats.length||merged.direct||(merged.photo&&!isYt))finish(); /* v26: YT never finishes thumbnail/photo-only before server+retry settle */
    }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
-  cap=setTimeout(finish,force?45000:20000); /* v25 restored cap */
+  cap=setTimeout(finish,isYt?100000:(force?45000:20000)); /* v26 YT full server chance+retry */
  })}
 async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
 function asdIsDirectFileLink(u){
@@ -773,7 +774,7 @@ const _mu=document.getElementById('asdMusic');if(_mu)_mu.onclick=e=>mp3Go(e.curr
 
 <p class="warn">Please note: private videos (ones you cannot watch yourself), age-restricted, members-only, DRM or live videos may not always download. Social media sites change their systems from time to time, and an app update may be needed. For personal use of videos you can watch.</p>
 
-<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v25 • restored fast detect • 2026-12-26</div>
+<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v26 • youtube server-retry • 2026-12-26</div>
 </main>
 <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer>
 <section id="allsocialdl-extra" style="max-width:900px;margin:30px auto;padding:20px;font-family:system-ui,sans-serif;color:#eee">

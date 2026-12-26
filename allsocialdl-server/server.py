@@ -95,14 +95,37 @@ def resolve_share(url):
         return url
 
 
+def yt_opts(base, clients=None):
+    opts = dict(base)
+    if clients:
+        opts["extractor_args"] = {"youtube": {"player_client": clients}}
+    return opts
+
+
 def extract_info(url):
     if yt_dlp is None:
         raise RuntimeError("yt-dlp not installed on server")
     url = resolve_share(url)
-    opts = {"quiet": True, "no_warnings": True, "skip_download": True,
-            "noplaylist": True, "socket_timeout": 30}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        return ydl.extract_info(url, download=False)
+    base = {"quiet": True, "no_warnings": True, "skip_download": True,
+            "noplaylist": True, "socket_timeout": 30, "retries": 2,
+            "extractor_retries": 2}
+    # YouTube intermittently bot-walls datacenter IPs per player client;
+    # public/no-login only: try client variants before giving up.
+    variants = [None]
+    if "youtube.com" in url or "youtu.be" in url:
+        variants = [None, ["android", "web"], ["ios", "web"],
+                    ["tv", "web"], ["mweb", "web"]]
+    last_err = None
+    for clients in variants:
+        try:
+            with yt_dlp.YoutubeDL(yt_opts(base, clients)) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if info and (info.get("formats") or info.get("url")):
+                return info
+            last_err = RuntimeError("no formats returned")
+        except Exception as e:
+            last_err = e
+    raise last_err or RuntimeError("extract failed")
 
 
 def format_list(info):
@@ -154,7 +177,9 @@ def download_to_temp(url, format_id):
         fmt = "best[ext=mp4]/best"
     opts = {"quiet": True, "no_warnings": True, "noplaylist": True,
             "format": fmt, "outtmpl": out_tmpl,
-            "merge_output_format": "mp4", "socket_timeout": 60}
+            "merge_output_format": "mp4", "socket_timeout": 60, "retries": 2,
+            "extractor_retries": 2,
+            "extractor_args": {"youtube": {"player_client": ["android", "ios", "tv", "web", "mweb"]}}}
     with yt_dlp.YoutubeDL(opts) as ydl:
         ydl.extract_info(url, download=True)
     for name in os.listdir(tmpdir):
