@@ -92,5 +92,42 @@ clearInterval(iv);g.style.display='none'};
 
 <section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (video-te jeta ache) — sound shoho, watermark nai.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — quality select kore MP3, ar 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>Server-e depend kore na — engine phone-ei chole, tai server bhenge jawar bhoy nai. Engine nije auto-update hoy, site change holeo fix aste thake.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer>
 </main>
-<footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer></body>
+<footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer>
+<section id="allsocialdl-extra" style="max-width:900px;margin:30px auto;padding:20px;font-family:system-ui,sans-serif;color:#eee">
+<div style="text-align:right"><button onclick="asdAuth('login')" style="padding:10px 18px;border-radius:20px;border:0;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-weight:700">Login</button>
+<button onclick="asdAuth('register')" style="padding:10px 18px;border-radius:20px;background:transparent;color:#fff;border:1px solid #ff7ab6;font-weight:700">Register</button>
+<span id="asdUser"></span></div>
+<h2>All Social Media — Unlimited Download</h2>
+<p style="font-size:28px">▶️ 📸 🌐 🐦 📌 👻 🎵 🤖 🧵</p>
+<p>YouTube · Instagram · Facebook · X · Pinterest · Snapchat · TikTok · Reddit · Threads</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+<div style="background:rgba(255,255,255,.08);backdrop-filter:blur(10px);border-radius:16px;padding:16px"><b>MP4 Quality</b><br>360p · 720p · 1080p · 4K<br>Sound shoho, no watermark</div>
+<div style="background:rgba(255,255,255,.08);backdrop-filter:blur(10px);border-radius:16px;padding:16px"><b>MP3 Quality</b><br>128 · 192 · 320 kbps<br>Music Only option</div>
+<div style="background:rgba(255,255,255,.08);backdrop-filter:blur(10px);border-radius:16px;padding:16px"><b>Fast Detect</b><br>Link paste, 2–3 sec detect target<br>Background download</div></div>
+<h2>How to download</h2><ol><li>Video link copy / Share koro</li><li>Link paste koro, quality select koro</li><li>MP4 / MP3 / Music Only download koro</li></ol>
+<h2>FAQ</h2><p><b>Free?</b> Hya, login charai download free. Login/Register optional.<br><b>Private video?</b> Je video tumi dekhte paro sudhu setai; private/DRM/live nao namte pare.</p>
+<div style="border:1px dashed #666;padding:24px;text-align:center;color:#aaa">ADVERTISEMENT</div>
+</section>
+<div id="asdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center">
+<div style="background:#1b1233;color:#fff;padding:24px;border-radius:20px;width:min(92vw,360px);font-family:system-ui">
+<h3 id="asdTitle">Login</h3>
+<input id="asdEmail" type="email" placeholder="Email" style="width:100%;padding:12px;margin:6px 0;border-radius:10px">
+<input id="asdPass" type="password" placeholder="Password" style="width:100%;padding:12px;margin:6px 0;border-radius:10px">
+<button onclick="asdSubmit()" style="width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-weight:700">Continue</button>
+<button onclick="alert('Google login Firebase Auth connect hole chalu hobe')" style="width:100%;padding:12px;margin-top:8px;border-radius:12px;background:#fff;color:#111;font-weight:700">Continue with Google</button>
+<p style="font-size:12px;color:#bbb">Demo account ei browser-ei thake, password plain save hoy na (hash). Download login charai free.</p>
+<button onclick="document.getElementById('asdModal').style.display='none'" style="background:none;border:0;color:#ff7ab6">Close</button>
+</div></div>
+<script>
+let asdMode='login';
+function asdAuth(m){asdMode=m;document.getElementById('asdTitle').textContent=m==='login'?'Login':'Register';document.getElementById('asdModal').style.display='flex'}
+async function asdHash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('allsocialdl:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function asdSubmit(){const e=document.getElementById('asdEmail').value.trim(),p=document.getElementById('asdPass').value;if(!e||p.length<6){alert('Email + 6+ password dao');return}const h=await asdHash(p);let u=JSON.parse(localStorage.getItem('allsocialdl-users')||'{}');
+if(asdMode==='register'){if(u[e]){alert('Account already ache, Login koro');return}u[e]=h;localStorage.setItem('allsocialdl-users',JSON.stringify(u))}
+else if(u[e]!==h){alert('Email/password bhul, age Register koro');return}
+localStorage.setItem('allsocialdl-session',e);document.getElementById('asdModal').style.display='none';asdShow()}
+function asdShow(){const e=localStorage.getItem('allsocialdl-session');document.getElementById('asdUser').innerHTML=e?(' 👤 '+e+' <button onclick="localStorage.removeItem(\'allsocialdl-session\');asdShow()">Logout</button>'):''}
+asdShow();
+</script>
+</body>
 </html>
