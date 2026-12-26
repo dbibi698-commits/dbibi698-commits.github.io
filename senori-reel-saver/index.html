@@ -106,10 +106,6 @@ body{overflow-x:hidden;background:radial-gradient(900px 480px at 85% -5%,rgba(25
 #dlGo{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--asd-violet),var(--asd-pink),var(--asd-orange))!important;background-size:180% auto!important;box-shadow:0 18px 44px rgba(255,46,136,.5)!important;transition:background-position .35s,transform .15s!important}
 #dlGo:hover{background-position:right center!important;transform:translateY(-2px)}
 #dlGo:active{transform:scale(.985)}
-.asd-android-strip{margin:16px auto 4px;padding:18px 20px;border-radius:24px;text-align:center;background:linear-gradient(120deg,rgba(34,211,238,.16),rgba(139,92,246,.2),rgba(255,46,136,.16));border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,0,0,.35)}
-.asd-android-strip p{color:#e9defc;font-size:15px;line-height:1.6;margin-bottom:12px}
-.asd-android-btn{display:inline-block;padding:15px 34px;border-radius:999px;background:linear-gradient(90deg,#16a34a,#22c55e,#84cc16);color:#fff;font-size:18px;font-weight:900;text-decoration:none;box-shadow:0 14px 36px rgba(34,197,94,.45);transition:transform .15s,filter .15s}
-.asd-android-btn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.07)}
 .asd-chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:16px 0 2px}
 .asd-chips span{padding:8px 15px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);font-size:13.5px;font-weight:800;color:#f5ecff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 h1{font-size:clamp(32px,6vw,50px)!important}
@@ -120,8 +116,7 @@ h2{font-size:clamp(22px,4vw,29px)!important;letter-spacing:-.3px}
 #allsocialdl-platforms>div>div{border-radius:18px!important}
 #allsocialdl-extra,#allsocialdl-platforms{max-width:860px!important}
 footer a{color:#f0abfc;text-decoration:none;font-weight:700}
-@media(max-width:560px){.paste-card{padding:24px 16px!important}.paste-card h3{font-size:23px!important}#dlUrl{font-size:16.5px!important;padding:18px 16px!important}#dlGo{font-size:19px!important;padding:18px!important}.asd-android-btn{width:100%;box-sizing:border-box}}
-</style>
+@media(max-width:560px){.paste-card{padding:24px 16px!important}.paste-card h3{font-size:23px!important}#dlUrl{font-size:16.5px!important;padding:18px 16px!important}#dlGo{font-size:19px!important;padding:18px!important}</style>
 <style id="asd-v7-layout">
 .asd-hero-compact{text-align:center;margin:6px auto 16px}
 .asd-hero-compact .icon{width:76px;height:76px;border-radius:22px;margin:4px auto 8px}
@@ -147,7 +142,20 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <p class="en">Free Instagram video downloader, YouTube MP3 downloader and Facebook video download app for Android. Tap Share to get MP4 (with sound, no watermark), MP3 and Music Only.</p>
 
 </div>
-<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p>
+<style>/* v12 attractive paste box */
+.paste-card{overflow:hidden;box-shadow:0 24px 70px rgba(236,72,153,.35),0 0 0 1px rgba(255,255,255,.25),inset 0 1px 0 rgba(255,255,255,.35)!important;background:linear-gradient(155deg,rgba(124,58,237,.42),rgba(236,72,153,.30) 48%,rgba(249,115,22,.28))!important}
+.paste-card:before{height:6px!important;background:linear-gradient(90deg,#22d3ee,#8b5cf6,#ff2e88,#ff8a00,#22c55e)!important;background-size:200% 100%!important;animation:asdBar 3s linear infinite}
+@keyframes asdBar{to{background-position:200% 0}}
+.paste-card h3{font-size:28px!important;text-align:center}
+.asd-paste-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}
+.asd-paste-chips span{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-size:13.5px;font-weight:700;color:#fff;backdrop-filter:blur(8px)}
+#dlUrl{transition:box-shadow .2s,transform .2s}
+#dlUrl:focus{box-shadow:0 0 0 5px rgba(34,211,238,.45),0 0 34px rgba(236,72,153,.65)!important;transform:scale(1.01)}
+#dlGo{background:linear-gradient(90deg,#7c3aed,#ff2e88,#ff8a00)!important;background-size:180% 100%!important;box-shadow:0 16px 42px rgba(255,46,136,.55)!important;transition:transform .15s,background-position .3s}
+#dlGo:hover,#dlGo:active{transform:translateY(-2px) scale(1.01);background-position:100% 0}
+@media(prefers-reduced-motion:reduce){.paste-card:before{animation:none}}
+</style>
+<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p><div class="asd-paste-chips"><span>📸 Instagram</span><span>▶ YouTube</span><span>f Facebook</span><span>♪ TikTok</span><span>𝕏 X</span><span>📌 Pinterest</span><span>⚡ Fast Detect</span><span>🎬 MP4</span><span>🎵 MP3</span></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input id="dlUrl" placeholder="Paste Instagram / YouTube / Facebook video link here…" style="flex:1 1 100%;width:100%;padding:22px 20px;border-radius:18px;border:2px solid #ec4899;background:#fff;color:#16082b;font-size:19px;box-shadow:0 0 0 4px rgba(236,72,153,.18),0 14px 34px rgba(0,0,0,.35);outline:none">
 <button type="button" onclick="asdPaste()" style="flex:1;padding:18px;border-radius:16px;border:0;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-size:18px;font-weight:800;cursor:pointer">📋 Paste</button></div>
 <script>async function asdPaste(){const i=document.getElementById('dlUrl');try{const t=await navigator.clipboard.readText();if(t){i.value=t.trim();document.getElementById('dlGo').click();return}}catch(e){}i.focus();alert('Tap and hold the box, then tap Paste')}</script>
@@ -155,15 +163,10 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <div id="dlGlass" style="display:none;text-align:center;padding:22px"><div style="width:92px;height:92px;margin:auto;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#ec4899;border-right-color:#f97316;animation:spin 0.9s linear infinite;box-shadow:0 0 34px rgba(236,72,153,.55)"></div><p id="dlTime">Detecting… 0.0s</p></div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 <div id="dlOut"></div></section>
-<section class="asd-android-strip" aria-label="Get the Android app">
-<p>📱 <b>Phone-e aro easy:</b> Android app diye Share tap korei one-click download — MP4, MP3, Music Only, sob quality.</p>
-<a class="asd-android-btn" href="#download-apk">🤖 Get the Android App — Free</a>
-<div class="asd-chips"><span>⚡ Fast Detect</span><span>🎬 MP4 No Watermark</span><span>🎵 MP3 + Music Only</span><span>♾️ Unlimited Free</span><span>📺 360p – 4K</span><span>🔓 Login charai download</span></div>
-</section>
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v11 fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v12 no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -335,7 +338,7 @@ function asdCacheGet(u){
 function asdCachePut(u,d){
  /* metadata only - never store the expiring direct file link */
  const data={title:d.title,thumb:d.thumb,author:d.author,quality:d.quality,size:d.size,
-  formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,ext:f.ext,filesize:f.filesize})),
+  formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,width:f.width,fps:f.fps,ext:f.ext,filesize:f.filesize||f.filesize_approx,vcodec:f.vcodec,acodec:f.acodec,tbr:f.tbr,format_note:f.format_note})),
   canDl:!!(d.direct||(d.formats&&d.formats.length)),direct:''};
  const e={ts:Date.now(),data};asdMemCache[u]=e;
  try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
@@ -450,13 +453,25 @@ try{let h=JSON.parse(localStorage.getItem('allsocialdl-history')||'[]').map(x=>(
  h.unshift({link:u,title:title,date:new Date().toISOString()});
  localStorage.setItem('allsocialdl-history',JSON.stringify(h.slice(0,500)))}catch(e){}
 const canDl=!!(direct||formats.length||API||d.canDl);
-const qOpts=formats.length?formats.map((f,i)=>`<option value="${i}"${i===formats.length-1?' selected':''}>${f.height?f.height+'p':(f.format_id||'MP4')}${f.ext?' '+asdEsc(f.ext):''}${f.filesize?' • '+(f.filesize/1048576).toFixed(1)+' MB':''}</option>`).join('')
+/* Every real quality the video has (all platforms): from API/server formats
+   when available, deduped by height+ext, highest first. Without a server,
+   only the single direct quality the platform gave the browser is shown —
+   never invented qualities. */
+const asdQList=(()=>{const seen={};const list=[];
+ formats.forEach((f,i)=>{if(!f.height)return;const k=f.height+'|'+(f.ext||'');
+  if(seen[k]===undefined){seen[k]=list.length;list.push({f,i})}
+  else if((f.filesize||0)>(list[seen[k]].f.filesize||0))list[seen[k]]={f,i}});
+ return list.sort((a,b)=>(b.f.height-a.f.height)||((b.f.fps||0)-(a.f.fps||0)))})();
+const qOpts=asdQList.length?asdQList.map(({f,i},n)=>`<option value="${i}"${n===0?' selected':''}>${f.height}p${f.width?' • '+f.width+'×'+f.height:''}${f.fps&&f.fps>30?' • '+Math.round(f.fps)+'fps':''}${f.ext?' • '+asdEsc(f.ext):''}${f.filesize?' • '+(f.filesize/1048576).toFixed(1)+' MB':''}${n===0?' • Best':''}</option>`).join('')
  :(canDl?`<option value="direct" selected>MP4 ${asdEsc(quality)}${size?' • '+asdEsc(size):''}</option>`:'');
+const asdQNote=asdQList.length?('🎬 '+asdQList.length+' real qualities found: '+asdQList.map(({f})=>f.height+'p').join(' • '))
+ :(canDl?'🎬 This is the quality the platform gave the browser. All qualities show in the Android app (bottom of page).':'');
 out.innerHTML=`<div style="margin-top:18px;text-align:center">
 ${thumb?`<img src="${asdEsc(thumb)}" style="max-width:280px;width:100%;border-radius:16px" alt="">`:''}
 <h3 style="margin:12px 0 4px">${asdEsc(title)}</h3>
 ${author?`<p style="color:#cbbde9">${asdEsc(author)}</p>`:''}
-<p style="color:#9d8fc4">${canDl?'✅ Video detected'+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):'❌ This platform did not give a download link in the browser (YouTube/TikTok/X/Reddit/Vimeo often block website downloads). Try the free Android app below — it downloads these on your phone — or check the link is public.'}</p>
+<p style="color:#9d8fc4">${canDl?'✅ Video detected'+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):'❌ This platform did not give a download link in the browser (YouTube/TikTok/X/Reddit/Vimeo often block website downloads). Try the free Android app at the bottom of this page — it shows every real quality and downloads on your phone — or check the link is public.'}</p>
+${asdQNote?`<p style="color:#e9defc;font-weight:700">${asdEsc(asdQNote)}</p>`:''}
 ${canDl?`<div style="display:grid;gap:10px;margin-top:14px">
 <label style="color:#cbbde9;text-align:left">Quality <select id="asdQuality" style="width:100%;padding:12px;border-radius:12px;font-size:16px">${qOpts}</select></label>
 <button class="btn" id="asdMp4" style="border:0;cursor:pointer;margin:0">⬇ MP4 Download</button>
