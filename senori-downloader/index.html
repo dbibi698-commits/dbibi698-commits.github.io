@@ -70,9 +70,11 @@ h1{background-size:200% auto;animation:asdBg 6s linear infinite}
 <p class="en">Free Instagram video downloader, YouTube MP3 downloader and Facebook video download app for Android. Tap Share to get MP4 (with sound, no watermark), MP3 and Music Only.</p>
 <a class="btn" href="#download-apk">📱 Get the Android App</a>
 
-<section class="card" style="text-align:left;margin-top:26px"><h3>🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p>
-<input id="dlUrl" placeholder="Paste video link" style="width:100%;padding:14px;border-radius:12px;border:1px solid #555;background:#1c0b33;color:#fff;font-size:16px;margin:10px 0">
-<button class="btn" id="dlGo" style="border:0;cursor:pointer">🔍 Detect</button>
+<section class="card" style="text-align:left;margin-top:26px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input id="dlUrl" placeholder="Paste Instagram / YouTube / Facebook video link here…" style="flex:1 1 100%;width:100%;padding:22px 20px;border-radius:18px;border:2px solid #ec4899;background:#1c0b33;color:#fff;font-size:19px;box-shadow:0 0 0 4px rgba(236,72,153,.18),0 14px 34px rgba(0,0,0,.35);outline:none">
+<button type="button" onclick="asdPaste()" style="flex:1;padding:18px;border-radius:16px;border:0;background:#fff;color:#111;font-size:18px;font-weight:800;cursor:pointer">📋 Paste</button></div>
+<script>async function asdPaste(){const i=document.getElementById('dlUrl');try{const t=await navigator.clipboard.readText();if(t){i.value=t.trim();document.getElementById('dlGo').click();return}}catch(e){}i.focus();alert('Tap and hold the box, then tap Paste')}</script>
+<button class="btn" id="dlGo" style="border:0;cursor:pointer;width:100%;font-size:21px;padding:20px">🔍 Detect & Download</button>
 <div id="dlGlass" style="display:none;text-align:center;padding:22px"><div style="width:92px;height:92px;margin:auto;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#ec4899;border-right-color:#f97316;animation:spin 0.9s linear infinite;box-shadow:0 0 34px rgba(236,72,153,.55)"></div><p id="dlTime">Detecting… 0.0s</p></div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 <div id="dlOut"></div></section>
@@ -204,5 +206,5 @@ try{const t=await (await fetch('AllSocialDL-Guide.mp4.b64.txt')).text();const bi
 </ol>
 </div>
 </section>
-</body>
+<footer style="text-align:center;padding:34px 16px 44px;color:#9d8fc4;font-family:system-ui"><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms &amp; DMCA</a><br><span style="font-size:12px">© AllSocialDL — All Social Media Unlimited Downloader</span></footer></body>
 </html>

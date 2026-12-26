@@ -32,4 +32,4 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const x=histL
 $('hAdd').onclick=()=>{const orig=$('hOrig').value.trim(),dl=$('hDl').value.trim();if(!orig&&!dl){alert('Enter a link');return}const h=histList();h.unshift({title:$('hTitle').value.trim(),orig,dl,mp3:$('hMp3').value.trim(),fmt:$('hFmt').value.trim(),date:new Date().toLocaleString('en-IN')});localStorage.setItem('allsocialdl-admin-history',JSON.stringify(h));['hTitle','hOrig','hDl','hMp3','hFmt'].forEach(i=>$(i).value='');renderHist()};
 $('hClear').onclick=()=>{if(confirm('Clear all history?')){localStorage.removeItem('allsocialdl-admin-history');renderHist()}};
 $('lockBtn').onclick=()=>location.reload();
-</script></body></html>
+</script><footer style="text-align:center;padding:34px 16px 44px;color:#9d8fc4;font-family:system-ui"><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms &amp; DMCA</a><br><span style="font-size:12px">© AllSocialDL — All Social Media Unlimited Downloader</span></footer></body></html>
