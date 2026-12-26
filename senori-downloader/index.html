@@ -40,6 +40,26 @@ ol{text-align:left;max-width:520px;margin:0 auto;color:#e6dcfb;line-height:1.9;f
 footer{margin-top:40px;color:#7d6da8;font-size:13px}
 footer a{color:#c4a7f5}
 </style>
+<style id="premium-ui">
+body{background:linear-gradient(125deg,#12071f,#2a0a4a,#12071f,#3b0a2e);background-size:300% 300%;animation:asdBg 14s ease infinite}
+@keyframes asdBg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes asdFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes asdFade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.icon{animation:asdFloat 4s ease-in-out infinite}
+h1{background-size:200% auto;animation:asdBg 6s linear infinite}
+.card,#download-apk,#allsocialdl-platforms>div>div{background:rgba(255,255,255,.08)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 36px rgba(0,0,0,.28);animation:asdFade .7s ease both;transition:transform .25s ease,box-shadow .25s ease}
+.card:hover,#allsocialdl-platforms>div>div:hover{transform:translateY(-5px) scale(1.02);box-shadow:0 20px 44px rgba(236,72,153,.35)}
+#download-apk .btn{font-size:21px;padding:20px 42px;border-radius:999px;box-shadow:0 16px 42px rgba(249,115,22,.5);transition:transform .2s ease}
+#download-apk .btn:hover{transform:scale(1.05)}
+#allsocialdl-platforms>div>div:nth-child(6n+1){background:linear-gradient(145deg,rgba(255,0,51,.35),rgba(255,255,255,.08))!important}
+#allsocialdl-platforms>div>div:nth-child(6n+2){background:linear-gradient(145deg,rgba(236,72,153,.4),rgba(249,115,22,.25))!important}
+#allsocialdl-platforms>div>div:nth-child(6n+3){background:linear-gradient(145deg,rgba(37,99,235,.4),rgba(255,255,255,.08))!important}
+#allsocialdl-platforms>div>div:nth-child(6n+4){background:linear-gradient(145deg,rgba(20,184,166,.35),rgba(255,255,255,.08))!important}
+#allsocialdl-platforms>div>div:nth-child(6n+5){background:linear-gradient(145deg,rgba(168,85,247,.4),rgba(255,255,255,.08))!important}
+#allsocialdl-platforms>div>div:nth-child(6n){background:linear-gradient(145deg,rgba(250,204,21,.35),rgba(255,255,255,.08))!important}
+#allsocialdl-platforms>div>div div{filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <main class="wrap">
