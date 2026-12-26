@@ -155,8 +155,8 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 #dlGo:hover,#dlGo:active{transform:translateY(-2px) scale(1.01);background-position:100% 0}
 @media(prefers-reduced-motion:reduce){.paste-card:before{animation:none}}
 </style>
-<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — fast detection (target 2 seconds, depending on your network — no guarantee).</p><div class="asd-paste-chips"><span>📸 Instagram</span><span>▶ YouTube</span><span>f Facebook</span><span>♪ TikTok</span><span>𝕏 X</span><span>📌 Pinterest</span><span>⚡ Fast Detect</span><span>🎬 MP4</span><span>🎵 MP3</span></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input id="dlUrl" placeholder="Paste Instagram / YouTube / Facebook video link here…" style="flex:1 1 100%;width:100%;padding:22px 20px;border-radius:18px;border:2px solid #ec4899;background:#fff;color:#16082b;font-size:19px;box-shadow:0 0 0 4px rgba(236,72,153,.18),0 14px 34px rgba(0,0,0,.35);outline:none">
+<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — Facebook &amp; Instagram <b>Story (24 hours)</b> links also work where public — fast detection (target 2 seconds, depending on your network — no guarantee).</p><div class="asd-paste-chips"><span>📸 Instagram</span><span>▶ YouTube</span><span>f Facebook</span><span>♪ TikTok</span><span>𝕏 X</span><span>📌 Pinterest</span><span>📖 FB Story</span><span>📖 IG Story</span><span>⚡ Fast Detect</span><span>🎬 MP4</span><span>🎵 MP3</span></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input id="dlUrl" placeholder="Paste video or Facebook / Instagram Story link here…" style="flex:1 1 100%;width:100%;padding:22px 20px;border-radius:18px;border:2px solid #ec4899;background:#fff;color:#16082b;font-size:19px;box-shadow:0 0 0 4px rgba(236,72,153,.18),0 14px 34px rgba(0,0,0,.35);outline:none">
 <button type="button" onclick="asdPaste()" style="flex:1;padding:18px;border-radius:16px;border:0;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-size:18px;font-weight:800;cursor:pointer">📋 Paste</button></div>
 <script>async function asdPaste(){const i=document.getElementById('dlUrl');try{const t=await navigator.clipboard.readText();if(t){i.value=t.trim();document.getElementById('dlGo').click();return}}catch(e){}i.focus();alert('Tap and hold the box, then tap Paste')}</script>
 <button class="btn" id="dlGo" style="border:0;cursor:pointer;width:100%;font-size:21px;padding:20px">🔍 Detect & Download</button>
@@ -166,7 +166,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v12 no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v13 story no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -176,6 +176,36 @@ const ASD_API_DEFAULT='';/* set to backend URL when server is deployed */
 const API=localStorage.getItem('allsocialdl-api')||ASD_API_DEFAULT;
 function asdEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function asdPlatform(u){try{const h=new URL(u).hostname.replace('www.','');return h.split('.')[0].replace(/^./,c=>c.toUpperCase())}catch(e){return 'Video'}}
+/* Facebook / Instagram Story (24h) links:
+   facebook.com/stories/<id>, facebook.com/story.php?story_fbid=...,
+   instagram.com/stories/<user>/<id>, instagram.com/stories/highlights/<id>.
+   Public stories can extract in the browser; most stories need login -
+   then the honest message points to the APK (Settings login + yt-dlp). */
+function asdStoryInfo(u){
+ try{const x=new URL(u),h=x.hostname.replace(/^(www|m|web|mbasic)\./,'');
+  if(h==='facebook.com'||h==='fb.com'){
+   if(/^\/stories(\/|$)/.test(x.pathname)||x.pathname==='/story.php')
+    return{platform:'Facebook',kind:'story'}}
+  if(h==='instagram.com'){
+   if(/^\/stories\/highlights\//.test(x.pathname))return{platform:'Instagram',kind:'highlight'};
+   if(/^\/stories\/[^\/]+\/?/.test(x.pathname))return{platform:'Instagram',kind:'story'}}
+ }catch(e){}
+ return null}
+function asdStoryPhoto(img){
+ /* Real story photos are large (usually 1080x1920). The og:image for a
+    login-walled story is just the 240x240 profile picture - never offer
+    that as a story download. */
+ if(!img||!img.url||!/(fbcdn|cdninstagram)/i.test(img.url))return '';
+ if(/profile_pic/i.test(decodeURIComponent(img.url)))return '';
+ if(img.width&&img.height&&Math.min(img.width,img.height)<400)return '';
+ if(img.size&&img.size<30000)return '';
+ return img.url}
+function asdNormalize(u){
+ /* mobile Facebook story links extract better as www */
+ try{const x=new URL(u);
+  if(/^(m|mbasic|web)\.facebook\.com$/.test(x.hostname)){x.hostname='www.facebook.com';return x.toString()}
+ }catch(e){}
+ return u}
 function asdName(t,ext){return (String(t||'AllSocialDL').replace(/[\\/:*?"<>|#]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'AllSocialDL')+'.'+ext}
 function asdSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function asdExpiredErr(){const e=new Error('EXPIRED');e.code='EXPIRED';return e}
@@ -276,10 +306,16 @@ async function asdFromMicrolink(u,force){
  const r=await asdTimeoutFetch(url,force?9000:6000);
  const d=await r.json();const x=d&&d.data||{};
  const out={title:x.title||'',author:x.author||'',thumb:(x.image&&x.image.url)||'',direct:'',quality:'',size:'',formats:[]};
+ const story=asdStoryInfo(u);
+ if(story&&!out.title)out.title=story.platform+' '+(story.kind==='highlight'?'Story Highlight':'Story (24 hours)');
  if(x.video&&x.video.url){out.direct=x.video.url;
   out.quality=(x.video.width&&x.video.height)?x.video.width+'×'+x.video.height:'';
   out.size=x.video.size_pretty||''}
- if(!out.direct&&!out.title&&!out.thumb)throw new Error('microlink empty');
+ /* Photo story: story image served from FB/IG CDN = downloadable photo.
+    Profile/og images from other hosts are NOT treated as the story. */
+ if(story&&!out.direct&&asdStoryPhoto(x.image)){
+  out.photo=asdStoryPhoto(x.image);out.quality='Story photo'}
+ if(!out.direct&&!out.photo&&!out.title&&!out.thumb)throw new Error('microlink empty');
  return out}
 async function asdFromOembed(u){
  let ep='';
@@ -326,6 +362,18 @@ async function asdFromFallback(u){
   out.direct=rv.fallback_url;out.title=p.title||'';out.author=p.author||'';
   out.thumb=(p.preview&&p.preview.images&&p.preview.images[0]&&p.preview.images[0].source&&p.preview.images[0].source.url)||'';
   out.quality=(rv.width&&rv.height)?rv.width+'×'+rv.height:'';return out}
+ if(asdStoryInfo(u)){
+  /* Story pages render client-side; a second Microlink pass sometimes
+     finds the story video/photo that the plain pass misses. */
+  const r=await asdTimeoutFetch('https://api.microlink.io?video=true&audio=true&url='+encodeURIComponent(u),9000);
+  const d=await r.json();const x=d&&d.data||{};
+  if(x.video&&x.video.url){out.direct=x.video.url;out.title=x.title||out.title;
+   out.thumb=(x.image&&x.image.url)||'';out.author=x.author||'';
+   out.quality=(x.video.width&&x.video.height)?x.video.width+'×'+x.video.height:'';return out}
+  if(asdStoryPhoto(x.image)){
+   out.photo=asdStoryPhoto(x.image);out.title=x.title||out.title;out.thumb=x.image.url;
+   out.quality='Story photo';return out}
+  throw new Error('story login needed')}
  throw new Error('no fallback')}
 
 const asdMemCache={};
@@ -339,7 +387,7 @@ function asdCachePut(u,d){
  /* metadata only - never store the expiring direct file link */
  const data={title:d.title,thumb:d.thumb,author:d.author,quality:d.quality,size:d.size,
   formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,width:f.width,fps:f.fps,ext:f.ext,filesize:f.filesize||f.filesize_approx,vcodec:f.vcodec,acodec:f.acodec,tbr:f.tbr,format_note:f.format_note})),
-  canDl:!!(d.direct||(d.formats&&d.formats.length)),direct:''};
+  canDl:!!(d.direct||d.photo||(d.formats&&d.formats.length)),direct:'',photo:''};
  const e={ts:Date.now(),data};asdMemCache[u]=e;
  try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
   all[u]=e;const keys=Object.keys(all);
@@ -347,7 +395,7 @@ function asdCachePut(u,d){
   localStorage.setItem('asd-detect-cache-v1',JSON.stringify(all))}catch(err){}}
 function asdMerge(base,add){
  const o=Object.assign({},base);
- for(const k of['title','thumb','author','direct','quality','size'])if(add[k])o[k]=add[k];
+ for(const k of['title','thumb','author','direct','photo','quality','size'])if(add[k])o[k]=add[k];
  if(add.formats&&add.formats.length)o.formats=add.formats;
  if(add.canDl)o.canDl=true;
  return o}
@@ -362,12 +410,12 @@ async function asdDetectRace(u,force,onPartial){
  return await new Promise(resolve=>{
   let settled=0,done=false,cap=null;
   const finish=()=>{if(done)return;done=true;if(cap)clearTimeout(cap);
-   if(!force&&(merged.direct||merged.formats.length))asdCachePut(u,merged);
+   if(!force&&(merged.direct||merged.photo||merged.formats.length))asdCachePut(u,merged);
    resolve(merged)};
   sources.forEach(p=>p.then(d=>{
     merged=asdMerge(merged,d);
     if(onPartial&&!done)onPartial(merged);
-    if(merged.direct||merged.formats.length)finish();
+    if(merged.direct||merged.photo||merged.formats.length)finish();
    }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
   cap=setTimeout(finish,force?9500:6500); /* hard cap, never hang on Detect */
  })}
@@ -436,7 +484,7 @@ async function asdFreshDownload(u,btn,makeUrl){
  throw lastErr||asdExpiredErr()}
 document.getElementById('dlGo').onclick=async()=>{
 const raw=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
-const m=raw.match(/https?:\/\/[^\s]+/);const u=m?m[0]:raw;
+const m=raw.match(/https?:\/\/[^\s]+/);const u=asdNormalize(m?m[0]:raw);
 if(!u||!/^https?:\/\//.test(u)){out.innerHTML='<p>Please paste a video link first</p>';return}
 if(asdIsDirectFileLink(u)){out.innerHTML='<p style="color:#ffb4c8">❌ This is a direct file link — those expire quickly (“Key is expired”).<br>Please paste the <b>original video page link</b> (Instagram / YouTube / Facebook post link), then tap Detect &amp; Download.</p>';return}
 g.style.display='block';out.innerHTML='';const t0=Date.now();
@@ -446,13 +494,14 @@ const d=await asdDetectRace(u,false,part=>{
  if(shownPartial||!part.thumb)return;shownPartial=true;
  out.innerHTML='<div style="margin-top:18px;text-align:center"><img src="'+asdEsc(part.thumb)+'" style="max-width:280px;width:100%;border-radius:16px" alt=""><h3 style="margin:12px 0 4px">'+asdEsc(part.title||'')+'</h3><p style="color:#9d8fc4">⏳ Video found — getting download options…</p></div>';});
 clearInterval(iv);g.style.display='none';
-const{title,thumb,author,direct,quality,size,formats}=d;
+const{title,thumb,author,direct,photo,quality,size,formats}=d;
+const story=asdStoryInfo(u);const photoOnly=!!(photo&&!direct&&!formats.length);
 /* History: original page link only — direct file links expire, never store them.
    Also strip any expiring direct links saved by older versions. */
 try{let h=JSON.parse(localStorage.getItem('allsocialdl-history')||'[]').map(x=>({link:x.link||'',title:x.title||'',date:x.date||''}));
  h.unshift({link:u,title:title,date:new Date().toISOString()});
  localStorage.setItem('allsocialdl-history',JSON.stringify(h.slice(0,500)))}catch(e){}
-const canDl=!!(direct||formats.length||API||d.canDl);
+const canDl=!!(direct||photo||formats.length||API||d.canDl);
 /* Every real quality the video has (all platforms): from API/server formats
    when available, deduped by height+ext, highest first. Without a server,
    only the single direct quality the platform gave the browser is shown —
@@ -463,21 +512,21 @@ const asdQList=(()=>{const seen={};const list=[];
   else if((f.filesize||0)>(list[seen[k]].f.filesize||0))list[seen[k]]={f,i}});
  return list.sort((a,b)=>(b.f.height-a.f.height)||((b.f.fps||0)-(a.f.fps||0)))})();
 const qOpts=asdQList.length?asdQList.map(({f,i},n)=>`<option value="${i}"${n===0?' selected':''}>${f.height}p${f.width?' • '+f.width+'×'+f.height:''}${f.fps&&f.fps>30?' • '+Math.round(f.fps)+'fps':''}${f.ext?' • '+asdEsc(f.ext):''}${f.filesize?' • '+(f.filesize/1048576).toFixed(1)+' MB':''}${n===0?' • Best':''}</option>`).join('')
- :(canDl?`<option value="direct" selected>MP4 ${asdEsc(quality)}${size?' • '+asdEsc(size):''}</option>`:'');
+ :(canDl?`<option value="direct" selected>${photoOnly?'Story photo • JPG':'MP4 '+asdEsc(quality)}${size?' • '+asdEsc(size):''}</option>`:'');
 const asdQNote=asdQList.length?('🎬 '+asdQList.length+' real qualities found: '+asdQList.map(({f})=>f.height+'p').join(' • '))
  :(canDl?'🎬 This is the quality the platform gave the browser. All qualities show in the Android app (bottom of page).':'');
 out.innerHTML=`<div style="margin-top:18px;text-align:center">
 ${thumb?`<img src="${asdEsc(thumb)}" style="max-width:280px;width:100%;border-radius:16px" alt="">`:''}
 <h3 style="margin:12px 0 4px">${asdEsc(title)}</h3>
 ${author?`<p style="color:#cbbde9">${asdEsc(author)}</p>`:''}
-<p style="color:#9d8fc4">${canDl?'✅ Video detected'+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):'❌ This platform did not give a download link in the browser (YouTube/TikTok/X/Reddit/Vimeo often block website downloads). Try the free Android app at the bottom of this page — it shows every real quality and downloads on your phone — or check the link is public.'}</p>
+<p style="color:#9d8fc4">${canDl?'✅ '+(story?story.platform+' Story detected (24 hours)':'Video detected')+(quality?' • '+asdEsc(quality):'')+(size?' • '+asdEsc(size):''):story?'❌ This '+story.platform+' Story could not be downloaded in the browser — stories stay only 24 hours and most need login, so it may be expired, private, or login-only. Download the free Android app at the bottom of this page, log in to '+story.platform+' in ⚙ Settings, then Share / paste the story link in the app (yt-dlp engine) before it expires.':'❌ This platform did not give a download link in the browser (YouTube/TikTok/X/Reddit/Vimeo often block website downloads). Try the free Android app at the bottom of this page — it shows every real quality and downloads on your phone — or check the link is public.'}</p>
 ${asdQNote?`<p style="color:#e9defc;font-weight:700">${asdEsc(asdQNote)}</p>`:''}
 ${canDl?`<div style="display:grid;gap:10px;margin-top:14px">
 <label style="color:#cbbde9;text-align:left">Quality <select id="asdQuality" style="width:100%;padding:12px;border-radius:12px;font-size:16px">${qOpts}</select></label>
-<button class="btn" id="asdMp4" style="border:0;cursor:pointer;margin:0">⬇ MP4 Download</button>
-<label style="color:#cbbde9;text-align:left">MP3 quality <select id="asdBitrate" style="width:100%;padding:12px;border-radius:12px;font-size:16px"><option>128</option><option selected>192</option><option>320</option></select></label>
+<button class="btn" id="asdMp4" style="border:0;cursor:pointer;margin:0">${photoOnly?'⬇ Story Photo Download':'⬇ MP4 Download'}</button>
+${photoOnly?'':`<label style="color:#cbbde9;text-align:left">MP3 quality <select id="asdBitrate" style="width:100%;padding:12px;border-radius:12px;font-size:16px"><option>128</option><option selected>192</option><option>320</option></select></label>
 <button class="btn" id="asdMp3" style="border:0;cursor:pointer;margin:0">🎵 MP3 Download</button>
-<button class="btn" id="asdMusic" style="border:0;cursor:pointer;margin:0">🎶 Music Only Download</button>
+<button class="btn" id="asdMusic" style="border:0;cursor:pointer;margin:0">🎶 Music Only Download</button>`}
 </div><p id="asdDlMsg" style="color:#9d8fc4;font-size:13px;margin-top:10px">Download happens right here in your browser. A fresh download link is fetched when you tap Download, so expired links are replaced automatically.</p>`:''}
 </div>`;
 if(!canDl)return;
@@ -492,9 +541,9 @@ document.getElementById('asdMp4').onclick=async e=>{const btn=e.currentTarget,or
   const{blob,fresh}=await asdFreshDownload(u,btn,f=>{
     if(wantFormat){const match=(f.formats||[]).find(x=>String(x.format_id)===String(wantFormat.format_id))||wantFormat;
       return API.replace(/\/$/,'')+'/api/download?url='+encodeURIComponent(u)+'&format_id='+encodeURIComponent(match.format_id||'')}
-    return f.direct});
-  asdSave(blob,asdName(fresh.title||title,'mp4'));
-  btn.textContent='✅ MP4 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
+    return f.direct||f.photo});
+  asdSave(blob,asdName(fresh.title||title,photoOnly?'jpg':'mp4'));
+  btn.textContent=photoOnly?'✅ Story Photo Downloaded — check Downloads':'✅ MP4 Downloaded — check Downloads';msg('✅ Done. Saved to your Downloads.');
  }catch(err){console.error(err);
   btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ Download failed — try again';
   msg(err.code==='OPENED_DIRECT'?'✅ Video opened in a new tab — long-press / ⋮ menu → Download to save it.':err.code==='EXPIRED'?expiredMsg:'❌ Download failed: '+((err&&err.message)||err)+'. Tap MP4 Download again.')}
@@ -515,12 +564,13 @@ const mp3Go=async(btn,suffix)=>{const orig=btn.textContent;btn.disabled=true;
   btn.textContent=err.code==='EXPIRED'?'❌ Link expired — tap Detect again':'❌ MP3 failed — try again';
   msg(err.code==='EXPIRED'?expiredMsg:'❌ MP3 failed: '+((err&&err.message)||err)+'. Tap again to retry.')}
  btn.disabled=false;setTimeout(()=>{btn.textContent=orig},8000)};
-document.getElementById('asdMp3').onclick=e=>mp3Go(e.currentTarget,'');
-document.getElementById('asdMusic').onclick=e=>mp3Go(e.currentTarget,'(Music Only)');
+const _m3=document.getElementById('asdMp3');if(_m3)_m3.onclick=e=>mp3Go(e.currentTarget,'');
+const _mu=document.getElementById('asdMusic');if(_mu)_mu.onclick=e=>mp3Go(e.currentTarget,'(Music Only)');
 };
 </script>
 <section class="grid" aria-label="Features">
 <div class="card"><h3>📤 One Click from Share</h3><p>Watch a video in Instagram, YouTube or any app, tap Share → AllSocialDL, and the video is detected automatically. No need to paste a link, though you can if you prefer.</p></div>
+<div class="card"><h3>📖 Facebook &amp; Instagram Story</h3><p>Paste a Facebook or Instagram Story link (24 hours) to download the story video or photo where it is public. Login-only stories download in the Android app after logging in in ⚙ Settings — before the story expires.</p></div>
 <div class="card"><h3>🌐 All Social Media</h3><p>YouTube, Instagram, Facebook, X (Twitter), Pinterest and Snapchat logins are ready in Settings. For any other website, add its URL and log in to download videos from that site.</p></div>
 <div class="card"><h3>🎬 MP4 with Sound, No Watermark</h3><p>The video downloads exactly as you watch it — sound included, no watermark, saved straight to your gallery.</p></div>
 <div class="card"><h3>🎵 MP3 + 🎶 Music Only</h3><p>It also works as a YouTube MP3 downloader. Choose MP3 for audio only, or Music Only for just the music attached to a reel.</p></div>
