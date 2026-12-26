@@ -50,7 +50,27 @@ footer a{color:#c4a7f5}
 <a class="btn" href="https://senori.web.app">⬇ Free APK Download করো</a>
 <p class="note">Android app v2.9 • প্রায় 63 MB • কোনো ads নেই • Free</p>
 
-<section class="grid" aria-label="Features">
+<section class="card" style="text-align:left;margin-top:26px"><h3>🔗 Link Paste kore Download</h3><p>Instagram / YouTube / Facebook / TikTok link bosao — fast detect (target 2–3 second, net onujayi kom-beshi hote pare).</p>
+<input id="dlUrl" placeholder="Video link paste koro" style="width:100%;padding:14px;border-radius:12px;border:1px solid #555;background:#1c0b33;color:#fff;font-size:16px;margin:10px 0">
+<button class="btn" id="dlGo" style="border:0;cursor:pointer">🔍 Detect koro</button>
+<div id="dlGlass" style="display:none;text-align:center;padding:22px"><div style="width:92px;height:92px;margin:auto;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#ec4899;border-right-color:#f97316;animation:spin 0.9s linear infinite;box-shadow:0 0 34px rgba(236,72,153,.55)"></div><p id="dlTime">Detect hocche… 0.0s</p></div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+<div id="dlOut"></div></section>
+<script>
+const API=localStorage.getItem('alldlixa-api')||'';
+document.getElementById('dlGo').onclick=async()=>{const u=document.getElementById('dlUrl').value.trim(),out=document.getElementById('dlOut'),g=document.getElementById('dlGlass');
+if(!u){out.innerHTML='<p>Age link bosao</p>';return}
+const cached=sessionStorage.getItem('dl:'+u); if(cached){out.innerHTML=cached;return}
+g.style.display='block';out.innerHTML='';const t0=Date.now();const iv=setInterval(()=>document.getElementById('dlTime').textContent='Detect hocche… '+((Date.now()-t0)/1000).toFixed(1)+'s',100);
+try{
+ if(!API) throw new Error('noapi');
+ const r=await fetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)); const d=await r.json(); if(!r.ok||d.error) throw new Error(d.error||'fail');
+ const fmts=(d.formats||[]).map(f=>`<a class="btn" href="${API}/api/download?url=${encodeURIComponent(u)}&format_id=${encodeURIComponent(f.format_id||f.id||'')}">⬇ MP4 ${f.height?f.height+'p':(f.format_note||'')} ${f.filesize?'• '+(f.filesize/1048576).toFixed(1)+' MB':''}</a>`).join(' ');
+ out.innerHTML=`<h3>${d.title||'Video'}</h3>${d.thumbnail?`<img src="${d.thumbnail}" style="max-width:100%;border-radius:14px">`:''}<div>${fmts}</div><div><a class="btn" href="${API}/api/mp3?url=${encodeURIComponent(u)}">🎵 MP3 192 kbps</a> <a class="btn" href="${API}/api/mp3?url=${encodeURIComponent(u)}">🎶 Music Only</a></div><p>MP3 quality: 128 • 192 • 320 kbps (app-e select)</p>`;
+ sessionStorage.setItem('dl:'+u,out.innerHTML);
+}catch(e){out.innerHTML='<p>🌐 Website server ekhono online na — tai ekhane detect hobe na. <b>APK-te same engine phone-ei chole, server charai fast detect + download hoy.</b></p><a class="btn" href="https://senori.web.app">⬇ Free APK Download</a>'}
+clearInterval(iv);g.style.display='none'};
+</script><section class="grid" aria-label="Features">
 <div class="card"><h3>📤 Share থেকে এক ক্লিক</h3><p>Instagram, YouTube বা যেকোনো app-এ ভিডিও দেখে Share → AllDlixa চাপলেই automatic ভিডিও ধরে ফেলবে। লিঙ্ক বসাতে হবে না, চাইলে paste-ও করা যায়।</p></div>
 <div class="card"><h3>🌐 সব Social Media</h3><p>Settings-এ YouTube, Instagram, Facebook, X (Twitter), Pinterest, Snapchat login ready আছে। অন্য website হলে URL add করে login করে দিলেই ওই site-এর ভিডিও নামানো যাবে।</p></div>
 <div class="card"><h3>🎬 MP4 সাউন্ডসহ, Watermark নেই</h3><p>ভিডিও যেমন দেখছো ঠিক তেমনই নামবে — সাউন্ড জোড়া, কোনো watermark নেই, সরাসরি gallery-তে save।</p></div>
