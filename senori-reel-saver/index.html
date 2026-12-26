@@ -193,7 +193,7 @@ section,.card{contain:layout paint}
    URL, downloads it as a blob with progress, and retries once with another
    fresh detect if the file link is expired. History stores only the original
    page link, never the expiring direct file link. */
-const ASD_API_DEFAULT='';/* set to backend URL when server is deployed */
+const ASD_API_DEFAULT='https://allsocialdl-server.onrender.com';/* AllSocialDL Render server */
 const API=localStorage.getItem('allsocialdl-api')||ASD_API_DEFAULT;
 function asdEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function asdPlatform(u){try{const h=new URL(u).hostname.replace('www.','');return h.split('.')[0].replace(/^./,c=>c.toUpperCase())}catch(e){return 'Video'}}
