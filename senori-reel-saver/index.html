@@ -131,7 +131,7 @@ html{scroll-behavior:auto!important}
 body,h1,#dlGo,.paste-card,.paste-card:before,.icon{animation:none!important}
 body{background-size:100% 100%!important}
 .aurora{display:none!important}
-.card,#download-apk,#allsocialdl-platforms>div>div,.badges span,.asd-chips span,.asd-paste-chips span,.asd-top-auth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,#download-apk,#allsocialdl-platforms>div>div,.badges span,.asd-chips span,.asd-top-auth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .card,#download-apk{animation:none!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important;transition:none!important}
 .paste-card{box-shadow:0 10px 28px rgba(236,72,153,.28)!important;background-size:auto,100% 100%!important}
 #dlGo{box-shadow:0 8px 20px rgba(255,46,136,.35)!important}
@@ -148,12 +148,9 @@ section,.card{contain:layout paint}
 (function(){function p(){var h=document.hidden;document.querySelectorAll('.asd-ad-track,.marquee div').forEach(function(e){e.style.animationPlayState=h?'paused':'running'})}document.addEventListener('visibilitychange',p);if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){en.target.style.animationPlayState=en.isIntersecting&&!document.hidden?'running':'paused'})});document.querySelectorAll('.asd-ad-track,.marquee div').forEach(function(e){io.observe(e)})}})();
 </script>
 <style>/* v20 chips neat rows + lag fix */
-.asd-paste-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-content:center;margin:14px 0 6px;width:100%;box-sizing:border-box}
-.asd-paste-chips span{display:flex;align-items:center;justify-content:center;min-width:0;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 6px;font-size:13px;line-height:1.2;text-align:center}
 .badges,.asd-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .badges span,.asd-chips span{flex:0 1 auto;box-sizing:border-box;white-space:nowrap;line-height:1.2}
-@media(max-width:560px){.asd-paste-chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.asd-paste-chips span{font-size:12.5px;padding:8px 3px}.badges span,.asd-chips span{font-size:12.5px;padding:8px 11px}}
-@media(max-width:370px){.asd-paste-chips span{font-size:11.5px;padding:8px 2px}}
+@media(max-width:560px){.badges span,.asd-chips span{font-size:12.5px;padding:8px 11px}}
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .paste-card:before,#dlGo,.icon,h1,body{animation:none!important}
 #dlGo,.card,#download-apk .btn,.asd-top-auth button{transition:none!important}
@@ -184,15 +181,13 @@ section,.card{contain:layout paint}
 .paste-card:before{height:6px!important;background:linear-gradient(90deg,#22d3ee,#8b5cf6,#ff2e88,#ff8a00,#22c55e)!important;background-size:200% 100%!important;animation:asdBar 3s linear infinite}
 @keyframes asdBar{to{background-position:200% 0}}
 .paste-card h3{font-size:28px!important;text-align:center}
-.asd-paste-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}
-.asd-paste-chips span{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-size:13.5px;font-weight:700;color:#fff;backdrop-filter:blur(8px)}
 #dlUrl{transition:box-shadow .2s,transform .2s}
 #dlUrl:focus{box-shadow:0 0 0 5px rgba(34,211,238,.45),0 0 34px rgba(236,72,153,.65)!important;transform:scale(1.01)}
 #dlGo{background:linear-gradient(90deg,#7c3aed,#ff2e88,#ff8a00)!important;background-size:180% 100%!important;box-shadow:0 16px 42px rgba(255,46,136,.55)!important;transition:transform .15s,background-position .3s}
 #dlGo:hover,#dlGo:active{transform:translateY(-2px) scale(1.01);background-position:100% 0}
 @media(prefers-reduced-motion:reduce){.paste-card:before{animation:none}}
 </style>
-<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — Facebook &amp; Instagram <b>Story (24 hours) &amp; photo links also work where public — fast detection (target 2 seconds, depending on your network — no guarantee).</p><div class="asd-paste-chips"><span>📸 Instagram</span><span>▶ YouTube</span><span>f Facebook</span><span>♪ TikTok</span><span>𝕏 X</span><span>📌 Pinterest</span><span>📖 FB Story</span><span>📖 IG Story</span><span>📷 Photo</span><span>⚡ Fast Detect</span><span>🎬 MP4</span><span>🎵 MP3</span></div>
+<section class="card paste-card" style="text-align:left;margin-top:14px;padding:30px 24px;border-radius:26px"><h3 style="font-size:24px">🔗 Paste a Link to Download</h3><p>Paste an Instagram / YouTube / Facebook / TikTok link — Facebook &amp; Instagram <b>Story (24 hours) &amp; photo links also work where public — fast detection (target 2 seconds, depending on your network — no guarantee).</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input id="dlUrl" placeholder="Paste video or Facebook / Instagram Story link here…" style="flex:1 1 100%;width:100%;padding:22px 20px;border-radius:18px;border:2px solid #ec4899;background:#fff;color:#16082b;font-size:19px;box-shadow:0 0 0 4px rgba(236,72,153,.18),0 14px 34px rgba(0,0,0,.35);outline:none">
 <button type="button" onclick="asdPaste()" style="flex:1;padding:18px;border-radius:16px;border:0;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-size:18px;font-weight:800;cursor:pointer">📋 Paste</button></div>
 <script>async function asdPaste(){const i=document.getElementById('dlUrl');try{const t=await navigator.clipboard.readText();if(t){i.value=t.trim();document.getElementById('dlGo').click();return}}catch(e){}i.focus();alert('Tap and hold the box, then tap Paste')}</script>
@@ -747,7 +742,7 @@ const _mu=document.getElementById('asdMusic');if(_mu)_mu.onclick=e=>mp3Go(e.curr
 
 <p class="warn">Please note: private videos (ones you cannot watch yourself), age-restricted, members-only, DRM or live videos may not always download. Social media sites change their systems from time to time, and an app update may be needed. For personal use of videos you can watch.</p>
 
-<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v23 • server-first detect • 2026-12-26</div>
+<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v24 • server-first detect • 2026-12-26</div>
 </main>
 <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer>
 <section id="allsocialdl-extra" style="max-width:900px;margin:30px auto;padding:20px;font-family:system-ui,sans-serif;color:#eee">
@@ -823,16 +818,13 @@ try{const t=await (await fetch('../senori-downloader/AllSocialDL-Guide-Hindi.mp4
 </ol>
 </div>
 </section>
-<style id="asd-v23-chips">/* v23 clean chips grid, no overlap, lightweight */
-.asd-paste-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;margin:14px 0 6px!important}
-.asd-paste-chips span{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:9px 4px!important;font-size:13px!important;line-height:1.25!important;text-align:center!important;border-radius:999px!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;font-weight:700!important}
+<style id="asd-v24">/* v24 paste chips removed */
 .badges,.asd-chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important}
 .badges span,.asd-chips span{flex:0 1 auto!important;max-width:100%!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important}
 .asd-ad-track{gap:12px!important}
 .asd-ad-item{flex:0 0 auto!important;box-sizing:border-box!important}
 #allsocialdl-platforms>div>div{min-width:0!important;box-sizing:border-box!important;overflow-wrap:break-word!important}
-@media(max-width:560px){.asd-paste-chips{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}.asd-paste-chips span{font-size:12.5px!important;padding:8px 2px!important}.badges span,.asd-chips span{font-size:12.5px!important;padding:8px 11px!important}}
-@media(max-width:360px){.asd-paste-chips span{font-size:11.5px!important}}
+@media(max-width:560px){.badges span,.asd-chips span{font-size:12.5px!important;padding:8px 11px!important}}
 </style>
 </body>
 </html>
