@@ -238,7 +238,7 @@ section,.card{contain:layout paint}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v20 ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v21 ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -388,9 +388,9 @@ function asdTimeoutFetch(url,ms){
   .finally(()=>{if(t)clearTimeout(t)})}
 async function asdFromApi(u,force){
  if(!API)throw new Error('no api');
- const r=await asdTimeoutFetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+(force?'&_='+Date.now():''),force?8000:4000);
+ const r=await asdTimeoutFetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+(force?'&_='+Date.now():''),force?15000:12000);
  const d=await r.json();if(!r.ok||d.error)throw new Error('api fail');
- const fm=d.formats||[];const best=fm.find(f=>f.url&&f.has_audio)||fm.find(f=>f.url);
+ const fm=d.formats||[];const best=fm.find(f=>f.url&&f.has_audio);/* video-only formats go via /api/download merge, never as silent direct */
  return{title:d.title||'',thumb:d.thumbnail||'',author:'',direct:best?best.url:'',quality:best?(best.quality||''):'' ,size:'',formats:fm}}
 async function asdFromMicrolink(u,force){
  /* force=true bypasses Microlink cache (slower, fresh signed link) - only on download click */
@@ -441,10 +441,10 @@ async function asdFromFallback(u){
   try{const r=await asdTimeoutFetch('https://www.instagram.com/api/v1/oembed/?url='+encodeURIComponent(u),4000);
    const d=await r.json();
    const m=JSON.stringify(d).match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/);
-   if(m){variants.unshift('https://www.instagram.com/reel/'+m[1]+'/');
-         variants.unshift('https://www.instagram.com/p/'+m[1]+'/')}}catch(e){}
-  for(const v of [...new Set(variants)]){for(const q of['video=true','video=true&meta=false']){
-   try{const r=await asdTimeoutFetch('https://api.microlink.io?'+q+'&url='+encodeURIComponent(v),9000);
+   if(m){variants.unshift('https://www.instagram.com/p/'+m[1]+'/');
+         variants.unshift('https://www.instagram.com/reel/'+m[1]+'/')}}catch(e){}
+  for(const v of [...new Set(variants)]){for(const q of['video=true&meta=false','video=true']){
+   try{const r=await asdTimeoutFetch('https://api.microlink.io?'+q+'&url='+encodeURIComponent(v),7000);
     const d=await r.json();const x=d&&d.data||{};
     if(x.video&&x.video.url){out.direct=x.video.url;out.title=x.title||'Instagram video';
      out.thumb=(x.image&&x.image.url)||'';out.author=x.author||'';
@@ -452,7 +452,7 @@ async function asdFromFallback(u){
      out.size=(x.video.size_pretty)||'';return out}
     if(asdPhotoImage(x.image,u)){out.photo=asdPhotoImage(x.image,u);
      out.title=x.title||'Instagram photo';out.thumb=x.image.url;out.quality='Photo';return out}
-   }catch(e){}await new Promise(r=>setTimeout(r,900))}}
+   }catch(e){}await new Promise(r=>setTimeout(r,400))}}
   throw new Error('ig fallback empty')}
  if(/(youtube\.com|youtu\.be)/.test(u)){
   const idm=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{6,})/);
@@ -559,7 +559,7 @@ async function asdDetectRace(u,force,onPartial){
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
  const isIg=/instagram\.com/.test(u);
  const delayedFallback=new Promise((res,rej)=>setTimeout(()=>asdFromFallback(u).then(res,rej),(force||isIg)?0:2200));
- const sources=(isIg&&!force)?[asdFromOembed(u),delayedFallback]:[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
+ const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
     only), resolve as soon as a downloadable result arrives, or when all
     sources have settled. */
@@ -573,7 +573,7 @@ async function asdDetectRace(u,force,onPartial){
     if(onPartial&&!done)onPartial(merged);
     if(merged.direct||merged.photo||merged.formats.length)finish();
    }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
-  cap=setTimeout(finish,force?12000:10000); /* hard cap, never hang on Detect */
+  cap=setTimeout(finish,force?20000:(isIg?18000:10000)); /* hard cap, never hang on Detect */
  })}
 async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
 function asdIsDirectFileLink(u){
