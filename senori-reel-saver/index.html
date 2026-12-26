@@ -198,7 +198,7 @@ section,.card{contain:layout paint}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v22 server-first ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v25 restored-fast ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -305,7 +305,7 @@ async function asdFetchBlob(url,btn,label){
      while(nextSeg<segCount){const i=nextSeg++;
       const a=i*segSize,b=Math.min(total-1,a+segSize-1);
       let lastErr=null;
-      for(let attempt=0;attempt<2;attempt++){
+      for(let attempt=0;attempt<1;attempt++){
        try{const r=await fetch(url,{cache:'no-store',headers:{Range:'bytes='+a+'-'+b}});
         checkHead(r);if(r.status!==206)throw new Error('range not supported');
         const parts=[];const before=got;
@@ -357,10 +357,10 @@ async function asdFromApi(u,force){
     while the server was still working). Retry once, then stored-alt server. */
  const bases=[API,...(ASD_API_ALT?[ASD_API_ALT]:[])];
  let lastErr=null;
- for(let attempt=0;attempt<2;attempt++){
+ for(let attempt=0;attempt<1;attempt++){
   for(const base of bases){
    try{
-    const r=await asdTimeoutFetch(base.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+((force||attempt)?'&_='+Date.now():''),force?60000:45000);
+    const r=await asdTimeoutFetch(base.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+((force||attempt)?'&_='+Date.now():''),force?45000:20000);
     const d=await r.json();if(!r.ok||d.error)throw new Error('api fail '+(d.error||r.status));
     const fm=(d.formats||[]).map(f=>{if(!f.height&&f.quality){const m=String(f.quality).match(/(\d+)x(\d+)/);if(m){f.width=f.width||+m[1];f.height=+m[2]}}return f});
     if(!fm.length&&!d.title)throw new Error('api empty');
@@ -511,7 +511,7 @@ const asdMemCache={};
 function asdCacheGet(u){
  const hit=asdMemCache[u];
  if(hit&&Date.now()-hit.ts<600000)return hit.data;
- try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v2')||'{}');
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v3')||'{}');
   const e=all[u];if(e&&Date.now()-e.ts<600000){asdMemCache[u]=e;return e.data}}catch(err){}
  return null}
 function asdCachePut(u,d){
@@ -520,10 +520,10 @@ function asdCachePut(u,d){
   formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,width:f.width,fps:f.fps,ext:f.ext,filesize:f.filesize||f.filesize_approx,vcodec:f.vcodec,acodec:f.acodec,tbr:f.tbr,format_note:f.format_note})),
   canDl:!!(d.direct||d.photo||(d.formats&&d.formats.length)),direct:'',photo:''};
  const e={ts:Date.now(),data};asdMemCache[u]=e;
- try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v2')||'{}');
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v3')||'{}');
   all[u]=e;const keys=Object.keys(all);
   if(keys.length>50)keys.slice(0,keys.length-50).forEach(k=>delete all[k]);
-  localStorage.setItem('asd-detect-cache-v2',JSON.stringify(all))}catch(err){}}
+  localStorage.setItem('asd-detect-cache-v3',JSON.stringify(all))}catch(err){}}
 function asdMerge(base,add){
  const o=Object.assign({},base);
  for(const k of['title','thumb','author','direct','photo','quality','size'])if(add[k])o[k]=add[k];
@@ -535,7 +535,7 @@ async function asdDetectRace(u,force,onPartial){
  if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
  const isIg=/instagram\.com/.test(u);
- const delayedFallback=new Promise((res,rej)=>setTimeout(()=>asdFromFallback(u).then(res,rej),isIg?(force?3000:6000):2200)); /* v22: give server first chance on IG */
+ const delayedFallback=asdFromFallback(u); /* v25 restored: fallback races immediately, no server-first wait */
  const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
     only), resolve as soon as a downloadable result arrives, or when all
@@ -549,13 +549,9 @@ async function asdDetectRace(u,force,onPartial){
   sources.forEach(p=>p.then(d=>{
     merged=asdMerge(merged,d);
     if(onPartial&&!done)onPartial(merged);
-    if(merged.formats.length)finish(); /* server result: all qualities, done */
-    else if((merged.direct||merged.photo)&&!grace){
-     /* v22 server-first: a fast Microlink direct must not cut off the server
-        (qualities/MP4-merge). Give API up to 9s to merge, then finish. */
-     grace=setTimeout(finish,9000)}
+    if(merged.formats.length||merged.direct||merged.photo)finish(); /* v25 restored: first downloadable result wins immediately */
    }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
-  cap=setTimeout(finish,force?70000:(isIg?70000:50000)); /* v22 hard cap: must outlast Render wake + extract, old 18s cap cut server off */
+  cap=setTimeout(finish,force?45000:20000); /* v25 restored cap */
  })}
 async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
 function asdIsDirectFileLink(u){
@@ -608,7 +604,7 @@ let asdBlobByOriginal={};
 async function asdFreshDownload(u,btn,makeUrl){
  if(asdBlobByOriginal[u])return{blob:asdBlobByOriginal[u].blob,fresh:asdBlobByOriginal[u].fresh};
  let lastErr=null;
- for(let attempt=0;attempt<2;attempt++){
+ for(let attempt=0;attempt<1;attempt++){
   btn.textContent=attempt?'⏳ Link expired — getting a fresh link…':'⏳ Getting fresh link…';
   const fresh=await asdDetectFresh(u);
   const url=makeUrl(fresh);
@@ -742,7 +738,7 @@ const _mu=document.getElementById('asdMusic');if(_mu)_mu.onclick=e=>mp3Go(e.curr
 
 <p class="warn">Please note: private videos (ones you cannot watch yourself), age-restricted, members-only, DRM or live videos may not always download. Social media sites change their systems from time to time, and an app update may be needed. For personal use of videos you can watch.</p>
 
-<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v24 • server-first detect • 2026-12-26</div>
+<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v25 • restored fast detect • 2026-12-26</div>
 </main>
 <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer>
 <section id="allsocialdl-extra" style="max-width:900px;margin:30px auto;padding:20px;font-family:system-ui,sans-serif;color:#eee">
@@ -826,5 +822,10 @@ try{const t=await (await fetch('../senori-downloader/AllSocialDL-Guide-Hindi.mp4
 #allsocialdl-platforms>div>div{min-width:0!important;box-sizing:border-box!important;overflow-wrap:break-word!important}
 @media(max-width:560px){.badges span,.asd-chips span{font-size:12.5px!important;padding:8px 11px!important}}
 </style>
+<style id="asd-v25">/* v25 restored earlier clean layout: overlapping chips/badges removed, lag off */
+.badges,.asd-chips{display:none!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.asd-ad-track{animation-duration:60s!important}
+</style><script>try{localStorage.removeItem('asd-detect-cache-v2');localStorage.removeItem('asd-detect-cache');localStorage.removeItem('allsocialdl-api')}catch(e){}</script>
 </body>
 </html>
