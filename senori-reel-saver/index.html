@@ -147,6 +147,22 @@ section,.card{contain:layout paint}
 <script>/* v18 pause marquee offscreen/hidden */
 (function(){function p(){var h=document.hidden;document.querySelectorAll('.asd-ad-track,.marquee div').forEach(function(e){e.style.animationPlayState=h?'paused':'running'})}document.addEventListener('visibilitychange',p);if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){en.target.style.animationPlayState=en.isIntersecting&&!document.hidden?'running':'paused'})});document.querySelectorAll('.asd-ad-track,.marquee div').forEach(function(e){io.observe(e)})}})();
 </script>
+<style>/* v20 chips neat rows + lag fix */
+.asd-paste-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-content:center;margin:14px 0 6px;width:100%;box-sizing:border-box}
+.asd-paste-chips span{display:flex;align-items:center;justify-content:center;min-width:0;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 6px;font-size:13px;line-height:1.2;text-align:center}
+.badges,.asd-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.badges span,.asd-chips span{flex:0 1 auto;box-sizing:border-box;white-space:nowrap;line-height:1.2}
+@media(max-width:560px){.asd-paste-chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.asd-paste-chips span{font-size:12.5px;padding:8px 3px}.badges span,.asd-chips span{font-size:12.5px;padding:8px 11px}}
+@media(max-width:370px){.asd-paste-chips span{font-size:11.5px;padding:8px 2px}}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.paste-card:before,#dlGo,.icon,h1,body{animation:none!important}
+#dlGo,.card,#download-apk .btn,.asd-top-auth button{transition:none!important}
+.card:hover,#allsocialdl-platforms>div>div:hover,#dlGo:hover,#dlGo:active,#download-apk .btn:hover{transform:none!important}
+.marquee{display:none!important}
+.asd-ad-track{animation-duration:60s!important}
+.card:not(.paste-card){content-visibility:auto;contain-intrinsic-size:auto 500px;box-shadow:0 4px 14px rgba(0,0,0,.2)!important}
+#allsocialdl-platforms>div>div div{filter:none!important}
+</style>
 </head>
 <body>
 <nav class="asd-top-auth" aria-label="Account"><span id="asdUser"></span><button type="button" class="asd-top-login" onclick="asdAuth('login')">Login</button><button type="button" class="asd-top-register" onclick="asdAuth('register')">Register</button></nav><style>.asd-top-auth{position:fixed;top:10px;right:10px;z-index:9998;display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(18,10,38,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.35);font-family:system-ui,sans-serif}.asd-top-auth button{cursor:pointer;border-radius:999px;padding:6px 11px;font-size:12px;line-height:1;font-weight:800;letter-spacing:.1px;transition:transform .18s,filter .18s}.asd-top-auth button:hover{transform:translateY(-1px);filter:brightness(1.08)}.asd-top-login{border:0;color:#fff;background:linear-gradient(90deg,#ff2e88,#ff8a00)}.asd-top-register{border:1px solid rgba(255,122,182,.85);color:#fff;background:rgba(255,255,255,.06)}#asdUser{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe3f1;font-size:11px;font-weight:700}#asdUser:empty{display:none}@media(max-width:420px){.asd-top-auth{top:8px;right:8px}.asd-top-auth button{padding:6px 9px;font-size:11px}#asdUser{display:none}}</style>
@@ -187,7 +203,7 @@ section,.card{contain:layout paint}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v19 ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v20 ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
