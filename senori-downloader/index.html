@@ -7,6 +7,7 @@
 <meta name="description" content="Download videos from all social media free: Instagram, YouTube, Facebook, X Twitter, Pinterest, Snapchat, TikTok. AllSocialDL Android APK — MP4 no watermark, MP3, Music Only, one-click Share download.">
 <meta name="keywords" content="Instagram video downloader, Instagram reel download, YouTube MP3 downloader, YouTube video download, Facebook video download, TikTok downloader, X Twitter video download, Pinterest video download, Snapchat downloader, all social media downloader, free video downloader APK, MP4 MP3 downloader Android, AllSocialDL">
 <meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="PmVrYj6Bfy-CFy2cbrhILpe5pfDDhV4Csw1_n_K_Gus">
 <link rel="canonical" href="https://allsocialdl.web.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="All Social Media Video Downloader APK Free — Instagram, YouTube, Facebook | AllSocialDL">
@@ -133,19 +134,34 @@ clearInterval(iv);g.style.display='none'};
 <input id="asdEmail" type="email" placeholder="Email" style="width:100%;padding:12px;margin:6px 0;border-radius:10px">
 <input id="asdPass" type="password" placeholder="Password" style="width:100%;padding:12px;margin:6px 0;border-radius:10px">
 <button onclick="asdSubmit()" style="width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-weight:700">Continue</button>
-<button onclick="alert('Google sign-in will be enabled once Firebase Auth is connected')" style="width:100%;padding:12px;margin-top:8px;border-radius:12px;background:#fff;color:#111;font-weight:700">Continue with Google</button>
-<p style="font-size:12px;color:#bbb">This demo account stays in this browser only; your password is never saved in plain text (hashed). Downloading is free without login.</p>
+<button onclick="asdGoogle()" style="width:100%;padding:12px;margin-top:8px;border-radius:12px;background:#fff;color:#111;font-weight:700">Continue with Google</button>
+<p id="asdMsg" style="font-size:12px;color:#bbb">Sign in with Google or email. Downloading is free without login.</p>
 <button onclick="document.getElementById('asdModal').style.display='none'" style="background:none;border:0;color:#ff7ab6">Close</button>
 </div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
-let asdMode='login';
+let asdMode='login',asdAuthObj=null;
+try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyAIw-FK61TwxfUJ9Z9gfoeo3gAhlfEUdl4",authDomain:"allsocialdl.firebaseapp.com",projectId:"allsocialdl",storageBucket:"allsocialdl.firebasestorage.app",messagingSenderId:"597805877027",appId:"1:597805877027:web:057883d369bfb9744f2e96"});asdAuthObj=firebase.auth();asdAuthObj.onAuthStateChanged(u=>{if(u){localStorage.setItem('allsocialdl-session',u.email||u.displayName||'Google user')}asdShow()})}}catch(e){asdAuthObj=null}
 function asdAuth(m){asdMode=m;document.getElementById('asdTitle').textContent=m==='login'?'Login':'Register';document.getElementById('asdModal').style.display='flex'}
+function asdMsg(t){const m=document.getElementById('asdMsg');if(m)m.textContent=t}
 async function asdHash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('allsocialdl:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function asdSubmit(){const e=document.getElementById('asdEmail').value.trim(),p=document.getElementById('asdPass').value;if(!e||p.length<6){alert('Enter your email and a password of 6+ characters');return}const h=await asdHash(p);let u=JSON.parse(localStorage.getItem('allsocialdl-users')||'{}');
-if(asdMode==='register'){if(u[e]){alert('Account already exists, please log in');return}u[e]=h;localStorage.setItem('allsocialdl-users',JSON.stringify(u))}
-else if(u[e]!==h){alert('Wrong email/password, please register first');return}
-localStorage.setItem('allsocialdl-session',e);document.getElementById('asdModal').style.display='none';asdShow()}
-function asdShow(){const e=localStorage.getItem('allsocialdl-session');document.getElementById('asdUser').innerHTML=e?(' 👤 '+e+' <button onclick="localStorage.removeItem(\'allsocialdl-session\');asdShow()">Logout</button>'):''}
+async function asdLocal(e,p){const h=await asdHash(p);let u=JSON.parse(localStorage.getItem('allsocialdl-users')||'{}');
+if(asdMode==='register'){if(u[e])throw new Error('Account already exists, please log in');u[e]=h;localStorage.setItem('allsocialdl-users',JSON.stringify(u))}
+else if(u[e]!==h)throw new Error('Wrong email/password, please register first');
+localStorage.setItem('allsocialdl-session',e)}
+async function asdSubmit(){const e=document.getElementById('asdEmail').value.trim(),p=document.getElementById('asdPass').value;if(!e||p.length<6){alert('Enter your email and a password of 6+ characters');return}
+try{if(asdAuthObj){if(asdMode==='register')await asdAuthObj.createUserWithEmailAndPassword(e,p);else await asdAuthObj.signInWithEmailAndPassword(e,p);localStorage.setItem('allsocialdl-session',e)}
+else await asdLocal(e,p);
+document.getElementById('asdModal').style.display='none';asdShow()}
+catch(err){const c=err&&err.code||'';
+if(/network-request-failed|operation-not-allowed|unauthorized-domain|api-key/.test(c)){try{await asdLocal(e,p);document.getElementById('asdModal').style.display='none';asdShow();return}catch(e2){alert(e2.message);return}}
+alert((err&&err.message)||'Login failed')}}
+async function asdGoogle(){if(!asdAuthObj){alert('Google sign-in unavailable right now, please use email');return}
+try{const r=await asdAuthObj.signInWithPopup(new firebase.auth.GoogleAuthProvider());localStorage.setItem('allsocialdl-session',(r.user&&(r.user.email||r.user.displayName))||'Google user');document.getElementById('asdModal').style.display='none';asdShow()}
+catch(err){alert((err&&err.message)||'Google sign-in failed')}}
+async function asdLogout(){try{if(asdAuthObj)await asdAuthObj.signOut()}catch(e){}localStorage.removeItem('allsocialdl-session');asdShow()}
+function asdShow(){const e=localStorage.getItem('allsocialdl-session');const el=document.getElementById('asdUser');if(!el)return;el.innerHTML='';if(e){const sp=document.createElement('span');sp.textContent=' 👤 '+e+' ';const b=document.createElement('button');b.textContent='Logout';b.onclick=asdLogout;el.append(sp,b)}}
 asdShow();
 </script>
 
@@ -162,8 +178,12 @@ asdShow();
 <a class="btn" href="https://senori.web.app">⬇ Download APK</a> <a class="btn" href="#guide-video">▶ Watch Guide Video</a>
 <div id="guide-video" style="max-width:680px;margin:24px auto 0">
 <h3>Guide Video</h3>
-<video controls preload="metadata" style="width:100%;border-radius:16px;background:#000" src="AllSocialDL-Guide.mp4"></video>
-<p style="color:#9d8fc4;font-size:13px">Guide video coming soon — AllSocialDL-Guide.mp4 will play here.</p>
+<video id="guideVideo" controls preload="metadata" playsinline style="width:100%;border-radius:16px;background:#000"></video>
+<script>
+(async()=>{const v=document.getElementById('guideVideo');try{const h=await fetch('AllSocialDL-Guide.mp4',{method:'HEAD'});if(h.ok){v.src='AllSocialDL-Guide.mp4';return;}}catch(e){}
+try{const t=await (await fetch('AllSocialDL-Guide.mp4.b64.txt')).text();const bin=atob(t.replace(/\s/g,''));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);v.src=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));}catch(e){v.src='AllSocialDL-Guide.mp4';}})();
+</script>
+<p style="color:#9d8fc4;font-size:13px">Watch how to install, add a website, log in and download.</p>
 </div>
 <div style="text-align:left;max-width:680px;margin:26px auto 0;line-height:1.8">
 <h3>How to install the APK</h3>
