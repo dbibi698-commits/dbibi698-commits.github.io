@@ -126,7 +126,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 .asd-hero-compact .badges{margin-top:10px}
 .paste-card{margin-top:0!important}
 </style>
-<link rel="preconnect" href="https://api.microlink.io"><link rel="dns-prefetch" href="https://api.microlink.io"></head>
+<link rel="preconnect" href="https://api.microlink.io"><link rel="preconnect" href="https://www.youtube.com"><link rel="preconnect" href="https://www.instagram.com"><link rel="dns-prefetch" href="https://api.microlink.io"></head>
 <body>
 <nav class="asd-top-auth" aria-label="Account"><span id="asdUser"></span><button type="button" class="asd-top-login" onclick="asdAuth('login')">Login</button><button type="button" class="asd-top-register" onclick="asdAuth('register')">Register</button></nav><style>.asd-top-auth{position:fixed;top:10px;right:10px;z-index:9998;display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(18,10,38,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.35);font-family:system-ui,sans-serif}.asd-top-auth button{cursor:pointer;border-radius:999px;padding:6px 11px;font-size:12px;line-height:1;font-weight:800;letter-spacing:.1px;transition:transform .18s,filter .18s}.asd-top-auth button:hover{transform:translateY(-1px);filter:brightness(1.08)}.asd-top-login{border:0;color:#fff;background:linear-gradient(90deg,#ff2e88,#ff8a00)}.asd-top-register{border:1px solid rgba(255,122,182,.85);color:#fff;background:rgba(255,255,255,.06)}#asdUser{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe3f1;font-size:11px;font-weight:700}#asdUser:empty{display:none}@media(max-width:420px){.asd-top-auth{top:8px;right:8px}.asd-top-auth button{padding:6px 9px;font-size:11px}#asdUser{display:none}}</style>
 <main class="wrap">
@@ -166,7 +166,7 @@ footer a{color:#f0abfc;text-decoration:none;font-weight:700}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v16 ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v17 fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
@@ -485,7 +485,8 @@ async function asdDetectRace(u,force,onPartial){
  const cached=force?null:asdCacheGet(u);
  if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
- const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),asdFromFallback(u)];
+ const delayedFallback=new Promise((res,rej)=>setTimeout(()=>asdFromFallback(u).then(res,rej),force?0:2200));
+ const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
     only), resolve as soon as a downloadable result arrives, or when all
     sources have settled. */
