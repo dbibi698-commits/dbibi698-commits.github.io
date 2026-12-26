@@ -238,14 +238,19 @@ section,.card{contain:layout paint}
 <script>document.getElementById('dlUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('dlGo').click()}});</script>
 
 <script>
-/* AllSocialDL detect v21 ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
+/* AllSocialDL detect v22 server-first ig-retry lag-fix fast-first ig-share-retry youtube-fallback+thumb-photo story+fb-share+photo no-top-android fresh-link + fast detect + MP3 fix + parallel range download 2026-12-26
    Fix: never reuse/open a cached direct CDN link (they expire: "Key is expired").
    Every MP4/MP3 click re-detects the ORIGINAL pasted link for a fresh direct
    URL, downloads it as a blob with progress, and retries once with another
    fresh detect if the file link is expired. History stores only the original
    page link, never the expiring direct file link. */
 const ASD_API_DEFAULT='https://allsocialdl-server.onrender.com';/* AllSocialDL Render server */
-const API=localStorage.getItem('allsocialdl-api')||ASD_API_DEFAULT;
+/* v22: server FIRST. A stale/dead 'allsocialdl-api' in localStorage used to
+   override the working default and silently break Detect. The stored value
+   is now only a fallback tried AFTER the default server fails. */
+const API=ASD_API_DEFAULT;
+const ASD_API_ALT=(()=>{try{const s=(localStorage.getItem('allsocialdl-api')||'').replace(/\/$/,'');
+ return(/^https:\/\//.test(s)&&s!==ASD_API_DEFAULT)?s:''}catch(e){return ''}})();
 function asdEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function asdPlatform(u){try{const h=new URL(u).hostname.replace('www.','');return h.split('.')[0].replace(/^./,c=>c.toUpperCase())}catch(e){return 'Video'}}
 /* Facebook / Instagram Story (24h) links:
@@ -387,11 +392,23 @@ function asdTimeoutFetch(url,ms){
  return fetch(url,{cache:'no-store',signal:c?c.signal:undefined})
   .finally(()=>{if(t)clearTimeout(t)})}
 async function asdFromApi(u,force){
- if(!API)throw new Error('no api');
- const r=await asdTimeoutFetch(API.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+(force?'&_='+Date.now():''),force?15000:12000);
- const d=await r.json();if(!r.ok||d.error)throw new Error('api fail');
- const fm=d.formats||[];const best=fm.find(f=>f.url&&f.has_audio);/* video-only formats go via /api/download merge, never as silent direct */
- return{title:d.title||'',thumb:d.thumbnail||'',author:'',direct:best?best.url:'',quality:best?(best.quality||''):'' ,size:'',formats:fm}}
+ /* Server first, generous timeout: Render free wake-up + yt-dlp extract can
+    take far longer than the old 12s abort (that timeout was killing Detect
+    while the server was still working). Retry once, then stored-alt server. */
+ const bases=[API,...(ASD_API_ALT?[ASD_API_ALT]:[])];
+ let lastErr=null;
+ for(let attempt=0;attempt<2;attempt++){
+  for(const base of bases){
+   try{
+    const r=await asdTimeoutFetch(base.replace(/\/$/,'')+'/api/info?url='+encodeURIComponent(u)+((force||attempt)?'&_='+Date.now():''),force?60000:45000);
+    const d=await r.json();if(!r.ok||d.error)throw new Error('api fail '+(d.error||r.status));
+    const fm=(d.formats||[]).map(f=>{if(!f.height&&f.quality){const m=String(f.quality).match(/(\d+)x(\d+)/);if(m){f.width=f.width||+m[1];f.height=+m[2]}}return f});
+    if(!fm.length&&!d.title)throw new Error('api empty');
+    const best=fm.find(f=>f.url&&f.has_audio);/* video-only formats go via /api/download merge, never as silent direct */
+    return{title:d.title||'',thumb:d.thumbnail||'',author:'',direct:best?best.url:'',quality:best?(best.quality||''):(fm[0]?(fm[0].quality||''):'') ,size:'',formats:fm}}
+   catch(e){lastErr=e}}
+  await new Promise(r=>setTimeout(r,800))}
+ throw lastErr||new Error('api fail')}
 async function asdFromMicrolink(u,force){
  /* force=true bypasses Microlink cache (slower, fresh signed link) - only on download click */
  const url='https://api.microlink.io?video=true'+(force?'&force=true&_='+Date.now():'')+'&url='+encodeURIComponent(u);
@@ -534,7 +551,7 @@ const asdMemCache={};
 function asdCacheGet(u){
  const hit=asdMemCache[u];
  if(hit&&Date.now()-hit.ts<600000)return hit.data;
- try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v2')||'{}');
   const e=all[u];if(e&&Date.now()-e.ts<600000){asdMemCache[u]=e;return e.data}}catch(err){}
  return null}
 function asdCachePut(u,d){
@@ -543,10 +560,10 @@ function asdCachePut(u,d){
   formats:(d.formats||[]).map(f=>({format_id:f.format_id,height:f.height,width:f.width,fps:f.fps,ext:f.ext,filesize:f.filesize||f.filesize_approx,vcodec:f.vcodec,acodec:f.acodec,tbr:f.tbr,format_note:f.format_note})),
   canDl:!!(d.direct||d.photo||(d.formats&&d.formats.length)),direct:'',photo:''};
  const e={ts:Date.now(),data};asdMemCache[u]=e;
- try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v1')||'{}');
+ try{const all=JSON.parse(localStorage.getItem('asd-detect-cache-v2')||'{}');
   all[u]=e;const keys=Object.keys(all);
   if(keys.length>50)keys.slice(0,keys.length-50).forEach(k=>delete all[k]);
-  localStorage.setItem('asd-detect-cache-v1',JSON.stringify(all))}catch(err){}}
+  localStorage.setItem('asd-detect-cache-v2',JSON.stringify(all))}catch(err){}}
 function asdMerge(base,add){
  const o=Object.assign({},base);
  for(const k of['title','thumb','author','direct','photo','quality','size'])if(add[k])o[k]=add[k];
@@ -558,22 +575,27 @@ async function asdDetectRace(u,force,onPartial){
  if(cached){if(onPartial)onPartial(cached);return Object.assign({title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]},cached)}
  let merged={title:asdPlatform(u)+' video',thumb:'',author:'',direct:'',quality:'',size:'',formats:[]};
  const isIg=/instagram\.com/.test(u);
- const delayedFallback=new Promise((res,rej)=>setTimeout(()=>asdFromFallback(u).then(res,rej),(force||isIg)?0:2200));
+ const delayedFallback=new Promise((res,rej)=>setTimeout(()=>asdFromFallback(u).then(res,rej),isIg?(force?3000:6000):2200)); /* v22: give server first chance on IG */
  const sources=[asdFromMicrolink(u,force),asdFromApi(u,force),asdFromOembed(u),delayedFallback];
  /* Show preview as soon as the FIRST source answers (even thumbnail/title
     only), resolve as soon as a downloadable result arrives, or when all
     sources have settled. */
  return await new Promise(resolve=>{
   let settled=0,done=false,cap=null;
-  const finish=()=>{if(done)return;done=true;if(cap)clearTimeout(cap);
+  const finish=()=>{if(done)return;done=true;if(cap)clearTimeout(cap);if(typeof grace!=='undefined'&&grace)clearTimeout(grace);
    if(!force&&(merged.direct||merged.photo||merged.formats.length))asdCachePut(u,merged);
    resolve(merged)};
+  let grace=null;
   sources.forEach(p=>p.then(d=>{
     merged=asdMerge(merged,d);
     if(onPartial&&!done)onPartial(merged);
-    if(merged.direct||merged.photo||merged.formats.length)finish();
+    if(merged.formats.length)finish(); /* server result: all qualities, done */
+    else if((merged.direct||merged.photo)&&!grace){
+     /* v22 server-first: a fast Microlink direct must not cut off the server
+        (qualities/MP4-merge). Give API up to 9s to merge, then finish. */
+     grace=setTimeout(finish,9000)}
    }).catch(()=>{}).finally(()=>{settled++;if(settled===sources.length)finish()}));
-  cap=setTimeout(finish,force?20000:(isIg?18000:10000)); /* hard cap, never hang on Detect */
+  cap=setTimeout(finish,force?70000:(isIg?70000:50000)); /* v22 hard cap: must outlast Render wake + extract, old 18s cap cut server off */
  })}
 async function asdDetectFresh(u){return asdDetectRace(u,true,null)}
 function asdIsDirectFileLink(u){
@@ -760,7 +782,7 @@ const _mu=document.getElementById('asdMusic');if(_mu)_mu.onclick=e=>mp3Go(e.curr
 
 <p class="warn">Please note: private videos (ones you cannot watch yourself), age-restricted, members-only, DRM or live videos may not always download. Social media sites change their systems from time to time, and an app update may be needed. For personal use of videos you can watch.</p>
 
-<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer>
+<section class="grid"><div class="card"><h3>🎬 MP4 Quality</h3><p>360p • 480p • 720p • 1080p • 4K (whatever the video offers) — with sound, no watermark.</p></div><div class="card"><h3>🎵 MP3 Quality</h3><p>128 kbps • 192 kbps • 320 kbps — select MP3 quality, plus 🎶 Music Only.</p></div><div class="card"><h3>♾️ Unlimited + Auto-Fix</h3><p>No server dependency — the engine runs on your phone, so there is no server to break. The engine updates itself, so fixes keep coming when sites change.</p></div></section><div style="margin:26px auto;max-width:728px;padding:28px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;color:#9d8fc4">ADVERTISEMENT</div><footer>AllSocialDL • <a href="https://senori.web.app">APK Store</a> • <a href="https://dbibi698-commits.github.io/senori-reel-saver/">AllSocialDL</a> • <a href="https://dbibi698-commits.github.io/senori-downloader/">All Social Media Downloader</a></footer><div id="asdVersion" style="text-align:center;color:#9d8fc4;font-size:12px;margin-top:8px">AllSocialDL web v22 • server-first detect • 2026-12-26</div>
 </main>
 <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms & DMCA</a></footer>
 <section id="allsocialdl-extra" style="max-width:900px;margin:30px auto;padding:20px;font-family:system-ui,sans-serif;color:#eee">
